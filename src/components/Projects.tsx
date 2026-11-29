@@ -16,33 +16,40 @@ interface Project {
 
 const PROJECTS: Project[] = [
   {
+    title: 'Fleet Ops',
+    tagKey: 'proj6_tag', descKey: 'proj6_desc', linkKey: 'proj_link_live',
+    stack: ['PWA', 'Supabase', 'Vercel', 'Cloudflare R2'],
+    img: '/img/projects/fleet-ops-cover.webp',
+    link: '', // private codebase: shows an "in production" status instead of a button
+  },
+  {
     title: 'Minerva',
     tagKey: 'proj5_tag', descKey: 'proj5_desc', linkKey: 'proj_link_github',
     stack: ['Python', 'FastAPI', 'scikit-learn', 'Kotlin', 'Compose'],
-    img: '/img/projects/minerva-cover.png',
+    img: '/img/projects/minerva-cover.webp',
     link: 'https://github.com/pach24/Minerva',
   },
   {
     title: 'S&R',
     tagKey: 'proj2_tag', descKey: 'proj2_desc', linkKey: 'proj_link_github',
     stack: ['Kotlin', 'Compose', 'Firebase', 'MVVM'],
-    img: '/img/projects/s&r-cover.png',
+    img: '/img/projects/s&r-cover.webp',
     link: 'https://github.com/pach24/Schednd',
   },
   {
     title: 'IberQube',
     tagKey: 'proj1_tag', descKey: 'proj1_desc', linkKey: 'proj_link_github',
     stack: ['Compose', 'Hilt', 'Clean Arch', 'Retrofit'],
-    img: '/img/projects/IB2026FranciscoPG-cover.jpg',
+    img: '/img/projects/IB2026FranciscoPG-cover.webp',
     link: 'https://github.com/pach24/IB2026FranciscoPG',
   },
   {
     title: 'Flow Portfolio',
     titleAccent: 'Portfolio',
-    tagKey: 'proj3_tag', descKey: 'proj3_desc', linkKey: 'proj_link_soon',
-    stack: ['HTML5', 'CSS3', 'JS Vanilla', 'Components'],
-    img: '/img/projects/portfolio-cover.png',
-    link: '#',
+    tagKey: 'proj3_tag', descKey: 'proj3_desc', linkKey: 'proj_link_github',
+    stack: ['React', 'TypeScript', 'Vite', 'Tailwind'],
+    img: '/img/projects/portfolio-cover.webp',
+    link: 'https://github.com/pach24/francisco-portfolio',
   },
 ];
 
@@ -79,10 +86,14 @@ function ProjectCard({ project, t }: { project: Project; t: (key: string) => str
         <div className="proj-stack">
           {project.stack.map(s => <span key={s}>{s}</span>)}
         </div>
-        <a className="proj-link" href={project.link} target={isExternal ? '_blank' : '_self'} rel="noopener">
-          {t(project.linkKey)}
-          <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M3 9L9 3M9 3H4M9 3V8" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" /></svg>
-        </a>
+        {isExternal ? (
+          <a className="proj-link" href={project.link} target="_blank" rel="noopener">
+            {t(project.linkKey)}
+            <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M3 9L9 3M9 3H4M9 3V8" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" /></svg>
+          </a>
+        ) : (
+          <span className="proj-link proj-link-static"><span className="status-dot" aria-hidden="true" />{t(project.linkKey)}</span>
+        )}
       </div>
     </article>
   );
@@ -124,6 +135,17 @@ export default function Projects() {
             <ProjectCard key={i} project={p} t={t} />
           ))}
         </div>
+        <a className="art-teaser" href="#/art" draggable="false">
+          <div>
+            <span className="mono">{t('art_teaser_tag')}</span>
+            <h3>{t('art_teaser_h')}</h3>
+            <p>{t('art_teaser_p')}</p>
+          </div>
+          <span className="art-teaser-cta">
+            {t('art_teaser_cta')}
+            <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M3 9L9 3M9 3H4M9 3V8" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" /></svg>
+          </span>
+        </a>
       </div>
     </section>
   );

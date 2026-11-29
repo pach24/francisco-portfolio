@@ -24,6 +24,7 @@ class GridEffect {
   rafId = 0;
   resizeHandler: () => void = () => {};
   mouseMoveHandler: (e: MouseEvent) => void = () => {};
+  touchMoveHandler: (e: TouchEvent) => void = () => {};
 
   constructor(canvas: HTMLCanvasElement, section: HTMLElement) {
     this.canvas = canvas;
@@ -41,8 +42,14 @@ class GridEffect {
       this.mouse.x = e.clientX - rect.left;
       this.mouse.y = e.clientY - rect.top;
     };
+    this.touchMoveHandler = (e) => {
+      const t = e.touches[0];
+      if (t) this.mouseMoveHandler({ clientX: t.clientX, clientY: t.clientY } as MouseEvent);
+    };
     window.addEventListener('resize', this.resizeHandler);
     window.addEventListener('mousemove', this.mouseMoveHandler);
+    window.addEventListener('touchmove', this.touchMoveHandler, { passive: true });
+    window.addEventListener('touchstart', this.touchMoveHandler, { passive: true });
     this.animate();
   }
 
@@ -119,6 +126,8 @@ class GridEffect {
     if (this.rafId) cancelAnimationFrame(this.rafId);
     window.removeEventListener('resize', this.resizeHandler);
     window.removeEventListener('mousemove', this.mouseMoveHandler);
+    window.removeEventListener('touchmove', this.touchMoveHandler);
+    window.removeEventListener('touchstart', this.touchMoveHandler);
   }
 }
 

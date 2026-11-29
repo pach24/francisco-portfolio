@@ -13,6 +13,7 @@ export default function Contact() {
   const emailRef = useMagnetic<HTMLAnchorElement>(0.35);
   const gh = useMagnetic<HTMLAnchorElement>(0.35);
   const li = useMagnetic<HTMLAnchorElement>(0.35);
+  const art = useMagnetic<HTMLAnchorElement>(0.35);
   useGridEffect(canvasRef, sectionRef);
 
   const handleCopy = (e: React.MouseEvent) => {
@@ -64,6 +65,10 @@ export default function Contact() {
                 <span className="mono">02</span><span>LinkedIn</span>
                 <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M3 9L9 3H4M9 3V8" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" /></svg>
               </a>
+              <a className="social" ref={art} href="https://www.artstation.com/franciscopacheco" target="_blank" rel="noopener" draggable="false">
+                <span className="mono">03</span><span>ArtStation</span>
+                <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M3 9L9 3H4M9 3V8" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" /></svg>
+              </a>
             </div>
           </div>
         </div>
@@ -72,7 +77,7 @@ export default function Contact() {
           <div className="foot-inner">
             <span className="mono">© 2026 · FRANCISCO PACHECO · MÁLAGA</span>
             <span className="mono">
-              <span className="dot-accent">v3.0</span> — BUILT WITH <span className="dot-accent"><b>KOTLIN</b></span> IN MIND
+              <span className="dot-accent">v3.0</span> — MADE IN <span className="dot-accent"><b>MÁLAGA</b></span>
             </span>
           </div>
         </footer>

@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { AppProvider } from './context/AppContext';
 import Nav from './components/Nav';
 import Hero from './components/Hero';
@@ -8,21 +9,48 @@ import Projects from './components/Projects';
 import Resume from './components/Resume';
 import Contact from './components/Contact';
 import TweaksPanel from './components/TweaksPanel';
+import ArtPage from './components/ArtPage';
+
+function useHash() {
+  const [hash, setHash] = useState(() => window.location.hash);
+  useEffect(() => {
+    const on = () => setHash(window.location.hash);
+    window.addEventListener('hashchange', on);
+    return () => window.removeEventListener('hashchange', on);
+  }, []);
+  return hash;
+}
 
 export default function App() {
+  const hash = useHash();
+  const isArt = hash.startsWith('#/art');
+
+  // When coming back from the art pages, jump to the section the link points to.
+  useEffect(() => {
+    if (isArt || !hash || hash.startsWith('#/')) return;
+    const el = document.getElementById(hash.slice(1));
+    if (el) requestAnimationFrame(() => el.scrollIntoView());
+  }, [isArt]); // eslint-disable-line react-hooks/exhaustive-deps
+
   return (
     <AppProvider>
-      <Nav />
-      <main>
-        <Hero />
-        <Marquee />
-        <About />
-        <Experience />
-        <Projects />
-        <Resume />
-        <Contact />
-      </main>
-      <TweaksPanel />
+      {isArt ? (
+        <ArtPage route={hash} />
+      ) : (
+        <>
+          <Nav />
+          <main>
+            <Hero />
+            <Marquee />
+            <About />
+            <Experience />
+            <Projects />
+            <Resume />
+            <Contact />
+          </main>
+          <TweaksPanel />
+        </>
+      )}
     </AppProvider>
   );
 }

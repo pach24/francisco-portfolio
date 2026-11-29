@@ -38,7 +38,7 @@ export default function About() {
             <div className="card-head">
               <div className="avatar-wrap">
                 <div className="avatar">
-                  <img src="/img/avatar.png" alt="Francisco Pacheco" />
+                  <img src="/img/avatar.webp" alt="Francisco Pacheco" />
                 </div>
               </div>
               <div>
@@ -60,8 +60,7 @@ export default function About() {
                 />
                 <b>Hey! I'm Pach<span className="dot-accent">.</span></b>
               </span>
-              I am a mobile software engineer from Málaga who loves clean code, smooth animations, and shipping things that actually work.<br /><br />
-              Currently, I work as an Android Developer at Viewnext (IBM Group), focused on enterprise-grade architectures and transitioning to Kotlin Multiplatform (KMP).
+              Former 3D artist, now writing code. D&amp;D, 3D printing and building things people use.
             </p>
 
             <dl className="stat-list">
@@ -71,24 +70,17 @@ export default function About() {
               </div>
               <div className="stat">
                 <dt>Stack</dt>
-                <dd>100% Kotlin</dd>
+                <dd>Kotlin · Web (PWA)</dd>
               </div>
               <div className="stat">
                 <dt>{t('about_exp_label')}</dt>
                 <dd>{t('about_exp_val')}</dd>
               </div>
+              <div className="stat">
+                <dt>Outside work</dt>
+                <dd>D&amp;D · 3D printing</dd>
+              </div>
             </dl>
-
-            <div className="card-pulls">
-              <div className="pull">
-                <span className="num">842+</span>
-                <span className="lbl mono">{t('about_pull1')}</span>
-              </div>
-              <div className="pull">
-                <span className="num">KMP</span>
-                <span className="lbl mono">{t('about_pull2')}</span>
-              </div>
-            </div>
           </aside>
         </div>
       </div>

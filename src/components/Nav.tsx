@@ -28,6 +28,7 @@ export default function Nav() {
     { href: '#about', label: t('nav_about') },
     { href: '#experience', label: t('nav_experience') },
     { href: '#projects', label: t('nav_projects') },
+    { href: '#/art', label: t('nav_art') },
     { href: '#resume', label: t('nav_resume') },
     { href: '#contact', label: t('nav_contact') },
   ];

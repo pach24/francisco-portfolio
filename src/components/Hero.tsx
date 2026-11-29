@@ -1,30 +1,34 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useState } from 'react';
+import { ScreenViewer, useScreenViewer, type ScreenCaption } from './ScreenViewer';
 import { useApp } from '../context/AppContext';
 import { useHeroReveal } from '../hooks/useReveal';
 import { I18N } from '../i18n';
 
 const MOCKS: { img: string }[] = [
-  { img: '/img/hero/hero-1.png' },
-  { img: '/img/hero/hero-2.png' },
-  { img: '/img/hero/hero-3.png' },
-  { img: '/img/hero/hero-4.png' },
-  { img: '/img/hero/hero-5.png' },
-  { img: '/img/hero/hero-6.png' },
+  { img: '/img/hero/hero-1.webp' },
+  { img: '/img/hero/hero-2.webp' },
+  { img: '/img/hero/hero-3.webp' },
+  { img: '/img/hero/hero-4.webp' },
+  { img: '/img/hero/hero-5.webp' },
+  { img: '/img/hero/hero-6.webp' },
 ];
 
-function ScreenGrid({ onCardClick }: { onCardClick: (idx: number) => void }) {
+function ScreenGrid({ onCardClick, cardRefs, activeIdx }: {
+  onCardClick: (idx: number) => void;
+  cardRefs: React.MutableRefObject<(HTMLElement | null)[]>;
+  activeIdx: number | null;
+}) {
   const [visible, setVisible] = useState<boolean[]>(Array(6).fill(false));
 
   useEffect(() => {
-    MOCKS.forEach((_, i) => {
-      setTimeout(() => {
-        setVisible(prev => {
-          const next = [...prev];
-          next[i] = true;
-          return next;
-        });
-      }, 200 + i * 80);
-    });
+    const timers = MOCKS.map((_, i) => setTimeout(() => {
+      setVisible(prev => {
+        const next = [...prev];
+        next[i] = true;
+        return next;
+      });
+    }, 200 + i * 80));
+    return () => timers.forEach(clearTimeout);
   }, []);
 
   const floatClasses = (i: number) => {
@@ -35,45 +39,25 @@ function ScreenGrid({ onCardClick }: { onCardClick: (idx: number) => void }) {
   };
 
   return (
-    <div id="phones-scene">
+    <div id="phones-scene" className={activeIdx !== null ? 'is-viewing' : undefined}>
       {MOCKS.map((m, i) => (
         <div
           key={i}
-          className={`screen-card ${floatClasses(i)}${!visible[i] ? ' sc-hidden' : ''}`}
+          ref={(el) => { cardRefs.current[i] = el; }}
+          className={`screen-card ${floatClasses(i)}${!visible[i] ? ' sc-hidden' : ''}${activeIdx === i ? ' sc-lifted' : ''}`}
           data-idx={i}
+          onMouseDown={(e) => e.preventDefault()}
           onClick={() => onCardClick(i)}
           onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onCardClick(i); } }}
           tabIndex={0}
           role="button"
           aria-label={`View screen ${i + 1}`}
-          style={{ transitionDelay: `${i * 80}ms`, background: '#000' }}
+          style={{ transitionDelay: visible[i] ? undefined : `${i * 80}ms`, background: '#000' }}
         >
-          <img src={m.img} alt="" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} loading="lazy" draggable="false" />
+          <img src={m.img} alt="" draggable="false" />
         </div>
       ))}
     </div>
-  );
-}
-
-function Typewriter({ text }: { text: string }) {
-  const [displayed, setDisplayed] = useState('');
-  useEffect(() => {
-    setDisplayed('');
-    let i = 0;
-    const id = setInterval(() => {
-      if (i < text.length) { setDisplayed(prev => prev + text[i]); i++; }
-      else clearInterval(id);
-    }, 3);
-    return () => clearInterval(id);
-  }, [text]);
-
-  return (
-    <span>
-      {displayed.split('\n').map((line, idx) => (
-        <span key={idx}>{line}{idx < displayed.split('\n').length - 1 && <br />}</span>
-      ))}
-      <span className="cursor" />
-    </span>
   );
 }
 
@@ -81,97 +65,19 @@ export default function Hero() {
   const { t, lang } = useApp();
   useHeroReveal();
 
-  const [activeIdx, setActiveIdx] = useState<number | null>(null);
-  const [overlayOpen, setOverlayOpen] = useState(false);
-  const [cloneStyle, setCloneStyle] = useState<CSSProperties | null>(null);
-  const [showTypewriter, setShowTypewriter] = useState(false);
-  const [typewriterStyle, setTypewriterStyle] = useState<CSSProperties>({});
-  const twTimeout = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-
-  const openCard = (idx: number) => {
-    if (activeIdx !== null) return;
-    const cardEl = document.querySelector(`[data-idx="${idx}"]`);
-    if (!cardEl) return;
-    const rect = cardEl.getBoundingClientRect();
-    const cx = rect.left + rect.width / 2;
-    const cy = rect.top + rect.height / 2;
-    const startW = 200, startH = 420;
-
-    setCloneStyle({
-      position: 'fixed',
-      left: cx - startW / 2,
-      top: cy - startH / 2,
-      width: startW,
-      height: startH,
-      transform: 'rotate(-25deg)',
-    });
-    setActiveIdx(idx);
-
-    requestAnimationFrame(() => {
-      const vw = window.innerWidth, vh = window.innerHeight;
-      const targetH = Math.min(vh * 0.86, 760);
-      const targetW = targetH * (200 / 420);
-      const targetLeft = (vw - targetW) / 2;
-      const targetTop = (vh - targetH) / 2;
-
-      setCloneStyle({
-        position: 'fixed',
-        left: targetLeft,
-        top: targetTop,
-        width: targetW,
-        height: targetH,
-        transform: 'rotate(0deg)',
-      });
-
-      if (vw > 900) {
-        setTypewriterStyle({ left: targetLeft + targetW + 50, top: targetTop });
-      } else {
-        setTypewriterStyle({ left: '50%', transform: 'translateX(-50%)', top: targetTop + targetH + 30 });
-      }
-
-      twTimeout.current = setTimeout(() => setShowTypewriter(true), 600);
-    });
-
-    setOverlayOpen(true);
-    document.body.style.overflow = 'hidden';
-  };
-
-  const closeCard = () => {
-    if (activeIdx === null) return;
-    clearTimeout(twTimeout.current);
-    setShowTypewriter(false);
-
-    const cardEl = document.querySelector(`[data-idx="${activeIdx}"]`);
-    if (cardEl) {
-      const rect = cardEl.getBoundingClientRect();
-      const cx = rect.left + rect.width / 2;
-      const cy = rect.top + rect.height / 2;
-      setCloneStyle({
-        position: 'fixed',
-        left: cx - 100,
-        top: cy - 210,
-        width: 200,
-        height: 420,
-        transform: 'rotate(-25deg)',
-      });
-    }
-
-    setOverlayOpen(false);
-    document.body.style.overflow = '';
-    setTimeout(() => {
-      setActiveIdx(null);
-      setCloneStyle(null);
-    }, 700);
-  };
-
-  useEffect(() => {
-    const handler = (e: KeyboardEvent) => { if (e.key === 'Escape') closeCard(); };
-    document.addEventListener('keydown', handler);
-    return () => document.removeEventListener('keydown', handler);
-  }, [activeIdx]);
+  const viewer = useScreenViewer();
 
   const dict = I18N[lang] || I18N.en;
-  const typewriterText = activeIdx !== null ? (dict[`hero_tw_${activeIdx + 1}`] || 'Building the future of mobile.') : '';
+  const caption: ScreenCaption | null = (() => {
+    if (viewer.active === null) return null;
+    const raw: string = dict[`hero_tw_${viewer.active + 1}`] || '';
+    const [head = '', body = ''] = raw.split('\n\n');
+    const [title, tag] = head.split(' · ');
+    const links: Record<number, string> = { 0: '#about', 5: '#/art' };
+    const href = links[viewer.active];
+    const label: string | undefined = dict[`hero_cta_${viewer.active + 1}`];
+    return { title, tag, body, link: href && label ? { href, label } : undefined };
+  })();
 
   return (
     <section id="hero" className="hero-ref">
@@ -220,10 +126,10 @@ export default function Hero() {
                 <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" style={{ color: '#7F52FF' }}><path d="M24 24H0V0h24L12 12Z" /></svg>
               </span>
               <span className="rs-logo rs-android" title="Android">
-                <img src="/img/icons/android-head.png" alt="Android" />
+                <img src="/img/icons/android-head.webp" alt="Android" />
               </span>
               <span className="rs-logo rs-compose" title="Compose">
-                <img src="/img/icons/compose-logo.png" alt="Compose" />
+                <img src="/img/icons/compose-logo.webp" alt="Compose" />
               </span>
             </div>
             <div className="ref-socials">
@@ -237,45 +143,12 @@ export default function Hero() {
           </div>
         </div>
 
-        <div className="hero-ref-right" aria-hidden="true">
-          <ScreenGrid onCardClick={openCard} />
+        <div className="hero-ref-right">
+          <ScreenGrid onCardClick={viewer.open} cardRefs={viewer.cards} activeIdx={viewer.active} />
         </div>
       </div>
 
-      {/* Overlay */}
-      <div className={`sc-overlay${overlayOpen ? ' sc-open' : ''}`} onClick={(e) => { if (e.target === e.currentTarget) closeCard(); }}>
-        <button className="sc-overlay-close" aria-label="Close" onClick={closeCard}>✕</button>
-      </div>
-
-      {/* Clone card */}
-      {activeIdx !== null && cloneStyle && (
-        <div
-          className="screen-card sc-active"
-          style={{
-            ...cloneStyle,
-            position: 'fixed',
-            zIndex: 201,
-            margin: 0,
-            overflow: 'hidden',
-            borderRadius: '20px',
-            background: '#000',
-            cursor: 'zoom-out',
-          }}
-          onClick={closeCard}
-        >
-          <img src={MOCKS[activeIdx].img} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} draggable="false" />
-        </div>
-      )}
-
-      {/* Typewriter */}
-      {activeIdx !== null && (
-        <div
-          className={`sc-typewriter${showTypewriter ? ' sc-visible' : ''}`}
-          style={{ ...typewriterStyle, position: 'fixed', zIndex: 202 }}
-        >
-          {showTypewriter && <Typewriter text={typewriterText} />}
-        </div>
-      )}
+      <ScreenViewer {...viewer} images={MOCKS.map(m => m.img)} caption={caption} closeLabel={lang === 'es' ? 'Cerrar' : 'Close'} />
     </section>
   );
 }
