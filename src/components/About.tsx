@@ -1,85 +1,46 @@
-import { useRef } from 'react';
 import { useApp } from '../context/AppContext';
 import { useReveal } from '../hooks/useReveal';
-import { useGridEffect } from '../hooks/useGridEffect';
 
 export default function About() {
   const { t } = useApp();
-  const sectionRef = useRef<HTMLElement | null>(null);
-  const canvasRef = useRef<HTMLCanvasElement>(null);
   const revealRef = useReveal();
-  useGridEffect(canvasRef, sectionRef);
+  const facts = [
+    [t('ab_k1'), t('ab_v1')],
+    [t('ab_k2'), t('ab_v2')],
+    [t('ab_k3'), t('ab_v3')],
+    [t('ab_k4'), t('ab_v4')],
+  ];
 
   return (
-    <section id="about" className="section about" ref={(el: HTMLElement | null) => { sectionRef.current = el; revealRef.current = el; }}>
-      <canvas id="about-canvas" ref={canvasRef}></canvas>
+    <section id="about" className="section about" ref={revealRef}>
       <div className="section-inner">
         <div className="section-head">
-          <span className="section-num mono" style={{ fontSize: '17px' }}>01</span>
+          <span className="section-num mono">01</span>
           <span className="section-tag mono">{t('s_about_tag')}</span>
         </div>
 
-        <div className="about-grid">
-          <div className="about-copy">
+        <div className="ab">
+          <div className="ab-copy">
             <h2 className="h-display" data-reveal>
-              <span>{t('about_h1')}</span><br />
-              <span className="serif italic">{t('about_h2')}</span>
-              <span> {t('about_h3')}</span><br />
-              <span>{t('about_h4')}</span>
+              <span className="ab-l1">{t('about_h1')} <span className="serif">{t('about_h2')}</span></span>{' '}
+              <span>{t('about_h3')}</span>
             </h2>
-            <div className="about-body">
-              <p data-reveal dangerouslySetInnerHTML={{ __html: t('about_p1') }} />
-              <p data-reveal dangerouslySetInnerHTML={{ __html: t('about_p2') }} />
-              <p data-reveal dangerouslySetInnerHTML={{ __html: t('about_p3') }} />
+            <div className="ab-body">
+              <p data-reveal>{t('ab_p1')}</p>
+              <p data-reveal>{t('ab_p2')}</p>
+              <p data-reveal>{t('ab_p3')}</p>
             </div>
           </div>
 
-          <aside className="about-card" data-reveal>
-            <div className="card-head">
-              <div className="avatar-wrap">
-                <div className="avatar">
-                  <img src="/img/avatar.webp" alt="Francisco Pacheco" />
-                </div>
-              </div>
-              <div>
-                <div className="card-name">Francisco Pacheco</div>
-                <div className="card-role mono">{t('about_card_role')}</div>
-                <div className="status-pill">
-                  <span className="pulse-dot"></span>
-                  <span>{t('about_status')}</span>
-                </div>
-              </div>
-            </div>
-
-            <p style={{ fontSize: '13px', color: 'var(--muted)', lineHeight: 1.55, margin: '0 0 18px' }}>
-              <span style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '12px' }}>
-                <img
-                  src="https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Hand%20gestures/Waving%20Hand.png"
-                  alt="👋"
-                  style={{ width: '32px', height: '32px' }}
-                />
-                <b>Hey! I'm Pach<span className="dot-accent">.</span></b>
-              </span>
-              Former 3D artist, now writing code. D&amp;D, 3D printing and building things people use.
-            </p>
-
-            <dl className="stat-list">
-              <div className="stat">
-                <dt>{t('about_loc_label')}</dt>
-                <dd>Málaga, ES</dd>
-              </div>
-              <div className="stat">
-                <dt>Stack</dt>
-                <dd>Kotlin · Web (PWA)</dd>
-              </div>
-              <div className="stat">
-                <dt>{t('about_exp_label')}</dt>
-                <dd>{t('about_exp_val')}</dd>
-              </div>
-              <div className="stat">
-                <dt>Outside work</dt>
-                <dd>D&amp;D · 3D printing</dd>
-              </div>
+          <aside className="ab-side" data-reveal>
+            <figure className="ab-photo">
+              <img src="/img/avatar.webp" alt="Francisco Pacheco" loading="lazy" decoding="async" />
+              <figcaption className="mono">{t('ab_cap')}</figcaption>
+            </figure>
+            <dl className="ab-facts">
+              {facts.map(([k, v]) => (
+                <div key={k}><dt>{k}</dt><dd>{v}</dd></div>
+              ))}
             </dl>
           </aside>
         </div>

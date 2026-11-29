@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { useReveal } from '../hooks/useReveal';
-import { useGridEffect } from '../hooks/useGridEffect';
 import FleetDiagram from './FleetDiagram';
 
 type Work = { title: string; year: string; kind: string; line: string; stack: string; img: string; href: string; external?: boolean };
@@ -36,10 +35,7 @@ function useHoverPreview() {
 
 export default function Projects() {
   const { t } = useApp();
-  const sectionRef = useRef<HTMLElement | null>(null);
-  const canvasRef = useRef<HTMLCanvasElement>(null);
   const revealRef = useReveal();
-  useGridEffect(canvasRef, sectionRef);
   const preview = useHoverPreview();
 
   const rest: Work[] = [
@@ -54,10 +50,8 @@ export default function Projects() {
     <section
       id="projects"
       className="section projects"
-      ref={(el: HTMLElement | null) => { sectionRef.current = el; revealRef.current = el; }}
+      ref={revealRef}
     >
-      <canvas id="projects-canvas" className="section-canvas" ref={canvasRef}></canvas>
-
       <div className="section-inner">
         <div className="section-head">
           <span className="section-num mono">03</span>

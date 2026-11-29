@@ -195,7 +195,9 @@ export function ScreenViewer({ active, phase, layout, phone, close, images, capt
                   className="scv-cap-link"
                   href={caption.link.href}
                   style={{ '--i': 5 } as CSSProperties}
-                  onClick={(e) => { e.preventDefault(); const href = caption.link!.href; close(() => { window.location.hash = href; }); }}
+                  target={caption.link.href.startsWith('http') ? '_blank' : undefined}
+                  rel="noopener"
+                  onClick={(e) => { const href = caption.link!.href; if (href.startsWith('http')) return; e.preventDefault(); close(() => { window.location.hash = href; }); }}
                 >
                   <span>{caption.link.label}</span>
                   <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M3 11L11 3M11 3H5M11 3V9" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg>

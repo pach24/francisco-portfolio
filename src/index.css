@@ -4,7 +4,7 @@
 
 /* ===== CSS VARIABLES ===== */
 :root {
-  --bg: #090909;
+  --bg: #050506;
   --bg-2: #0d0f13;
   --panel: #111317;
   --line: #1f222a;
@@ -16,9 +16,9 @@
   --accent-ink: #ffffff;
   --radius: 18px;
   --radius-sm: 10px;
-  --font-sans: 'Space Grotesk', system-ui, sans-serif;
-  --font-serif: 'Manrope', sans-serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  --font-sans: 'Inter Variable', 'Inter', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  --font-serif: var(--font-sans); /* one family: emphasis is italic Inter, not a second typeface */
+  --font-mono: 'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, monospace;
   --ease-juicy: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-out-expo: cubic-bezier(0.19, 1, 0.22, 1);
 }
@@ -77,12 +77,9 @@ button { font-family: inherit; cursor: pointer; border: none; background: none; 
   color: var(--muted);
   margin-bottom: 40px;
 }
-.section-num {
-  color: var(--accent);
-  padding: 4px 8px;
-  border: 1px solid var(--accent);
-  border-radius: 6px;
-}
+.section-num { color: var(--muted-2); }
+.section-num::after { content: '/'; margin-left: 10px; color: var(--line-2); }
+.section-head .section-tag { color: var(--muted); }
 
 .h-display {
   font-size: clamp(40px, 5.8vw, 84px);
@@ -92,7 +89,8 @@ button { font-family: inherit; cursor: pointer; border: none; background: none; 
   margin: 0 0 24px;
   max-width: 1000px;
 }
-.h-display .serif { display: inline; font-style: italic; color: var(--accent); font-weight: 900; }
+.h-display .serif { display: inline; font-style: normal; color: var(--muted-2); font-weight: inherit; }
+.about .h-display .serif { font-style: italic; color: var(--accent); font-weight: 600; letter-spacing: -0.04em; }
 
 .lede-sm { font-size: 16px; color: var(--muted); max-width: 520px; line-height: 1.55; }
 
@@ -205,7 +203,7 @@ html.scv-active .nav { opacity: 0; pointer-events: none; transition: opacity .28
 .hero-ref {
   position: relative;
   min-height: 100vh;
-  background: #000;
+  background: var(--bg);
   padding: 120px 40px 60px;
   overflow: hidden;
   overflow: clip; /* not a scroll container: focusing a phone can't nudge the hero sideways */
@@ -463,29 +461,6 @@ html.scv-active .nav { opacity: 0; pointer-events: none; transition: opacity .28
   .hero-ref { min-height: auto; padding: 120px 20px 60px; }
   .ref-title { font-size: clamp(42px, 12vw, 56px); }
 }
-
-/* ===== MARQUEE ===== */
-.marquee-wrap {
-  border-top: 1px solid var(--line);
-  border-bottom: 1px solid var(--line);
-  padding: 22px 0;
-  overflow: hidden;
-  background: var(--bg-2);
-}
-.marquee { display: flex; width: max-content; }
-.marquee-track {
-  display: flex; align-items: center; gap: 40px;
-  padding-right: 40px;
-  animation: marquee 40s linear infinite;
-  font-family: var(--font-mono);
-  font-size: 14px;
-  letter-spacing: 0.1em;
-  color: var(--fg);
-  white-space: nowrap;
-}
-.marquee-track .diamond { color: var(--accent); }
-@keyframes marquee { to { transform: translateX(-50%); } }
-.marquee:hover .marquee-track { animation-play-state: paused; }
 
 /* ===== ABOUT ===== */
 #about-canvas, #projects-canvas, #contact-canvas {
@@ -1512,7 +1487,7 @@ html.perf-lite .xt-fill, html.perf-lite .xt-head { box-shadow: none; }
 .cv-body .xc-points li { font-size: 15px; }
 /* the turning point */
 .cv-switch { padding: 34px 0; margin: 8px 0; }
-.cv-switch-h { margin: 0; font-family: var(--font-serif); font-style: italic; font-weight: 800; font-size: clamp(26px, 3vw, 36px); line-height: 1.1; letter-spacing: -0.03em; color: var(--fg); }
+.cv-switch-h { margin: 0; font-style: italic; font-weight: 600; font-size: clamp(26px, 3vw, 36px); line-height: 1.1; letter-spacing: -0.03em; color: var(--fg); }
 .cv-switch-sub { margin: 8px 0 0; font-size: 15px; color: var(--muted); }
 .cv-switch .xt-dot { top: 14px; }
 .cv-switch-dot.is-lit { background: #fff; box-shadow: inset 0 0 0 1.5px #fff, 0 0 0 6px rgba(255,255,255,.08), 0 0 22px rgba(59,130,246,.9); }
@@ -1619,7 +1594,7 @@ html.perf-lite .xt-fill, html.perf-lite .xt-head { box-shadow: none; }
 .rs-tools dt { font-size: 14px; color: var(--muted); padding-top: 2px; }
 .rs-tools dd { margin: 0; font-size: 18px; line-height: 1.5; color: var(--fg); letter-spacing: -0.01em; }
 .rs-tools dd i { font-style: normal; color: var(--muted-2); }
-.rs-tools .is-dim dd { color: var(--muted); font-style: italic; font-family: var(--font-serif); font-weight: 600; }
+.rs-tools .is-dim dd { color: var(--muted); font-style: italic; font-weight: 500; }
 .rs-creds, .rs-langs { list-style: none; margin: 0; padding: 0; }
 .rs-creds li { display: grid; grid-template-columns: 70px 1fr auto; gap: 20px; align-items: baseline; padding: 18px 0; border-bottom: 1px solid var(--line); }
 .rs-year { font-size: 12px; color: var(--muted-2); }
@@ -1654,7 +1629,7 @@ html.perf-lite .xt-fill, html.perf-lite .xt-head { box-shadow: none; }
 .pw-feat h3 { margin: 18px 0 0; font-size: clamp(40px, 4.6vw, 64px); line-height: 1; letter-spacing: -0.045em; font-weight: 600; }
 .pw-feat-line { margin: 20px 0 0; font-size: 18px; line-height: 1.55; color: #c9ccd2; max-width: 40ch; }
 .pw-stack { margin: 16px 0 0; font-size: 11.5px; letter-spacing: .03em; color: var(--muted-2); }
-.pw-note { margin: 22px 0 0; font-size: 14px; color: var(--muted); font-family: var(--font-serif); font-style: italic; font-weight: 600; }
+.pw-note { margin: 22px 0 0; font-size: 14px; color: var(--muted); font-style: italic; font-weight: 500; }
 .pw-more { margin: 96px 0 0; padding-bottom: 14px; font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: var(--accent); font-weight: 500; }
 .pw-list { position: relative; }
 .pw-list ol { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
@@ -1756,3 +1731,34 @@ html.perf-lite .xt-fill, html.perf-lite .xt-head { box-shadow: none; }
 .fd-live { fill: #34C759; }
 .fd-cap { fill: #5c6068; font-family: var(--font-mono); font-size: 10.5px; letter-spacing: .12em; }
 @media (hover: hover) { .pw-feat:hover .pw-feat-img.is-diagram .fd { transform: none; } }
+
+/* Hero, left column: one line of voice instead of icon bullets */
+.ref-line { margin: 0 0 40px; max-width: 34ch; font-size: 19px; line-height: 1.55; color: #c4c7cd; letter-spacing: -0.01em; }
+.ref-where { display: inline-flex; align-items: center; gap: 10px; margin: 8px 0 0; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.ref-where i { width: 7px; height: 7px; border-radius: 50%; background: #34C759; box-shadow: 0 0 0 3px rgba(52,199,89,.18); }
+.ref-ctas { margin-bottom: 36px; }
+@media (max-width: 1100px) { .ref-line { margin-left: auto; margin-right: auto; } }
+
+/* ===== ABOUT — editorial ===== */
+.ab { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 4fr); gap: 88px; align-items: start; }
+.ab .h-display { max-width: 11ch; }
+.ab-body { margin-top: 36px; display: flex; flex-direction: column; gap: 22px; max-width: 58ch; }
+.ab-body p { margin: 0; font-size: 19px; line-height: 1.6; color: #c4c7cd; letter-spacing: -0.01em; }
+.ab-body p:first-child { color: var(--fg); }
+.ab-side { padding-top: 12px; }
+.ab-photo { margin: 0; position: relative; }
+.ab-photo img { display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover; object-position: 50% 30%; border-radius: 18px; filter: grayscale(.15) contrast(1.03); box-shadow: 0 0 0 1px rgba(255,255,255,.06), 0 40px 80px -40px rgba(0,0,0,.9); }
+.ab-photo figcaption { margin-top: 12px; font-size: 11px; letter-spacing: .08em; color: var(--muted-2); }
+.ab-facts { margin: 32px 0 0; border-top: 1px solid var(--line); }
+.ab-facts > div { display: grid; grid-template-columns: 110px 1fr; gap: 16px; padding: 14px 0; border-bottom: 1px solid var(--line); }
+.ab-facts dt { font-size: 13px; color: var(--muted); }
+.ab-facts dd { margin: 0; font-size: 15px; color: var(--fg); line-height: 1.45; }
+@media (max-width: 900px) {
+  .ab { grid-template-columns: 1fr; gap: 48px; }
+  .ab-body p { font-size: 17px; }
+  .ab-photo img { aspect-ratio: 1; max-width: 360px; }
+}
+@media (max-width: 900px) { .section-head { justify-content: flex-start; } }
+.ab .h-display { max-width: none; font-size: clamp(40px, 5vw, 74px); text-wrap: balance; }
+.ab-l1 { white-space: nowrap; }
+@media (min-width: 901px) { .ab-l1::after { content: '\A'; white-space: pre; } }
