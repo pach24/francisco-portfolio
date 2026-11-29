@@ -1,56 +1,314 @@
-import { useEffect, useState, useCallback, useRef, type MouseEvent as RMouseEvent } from 'react';
+import { useEffect, useLayoutEffect, useState, useCallback, useRef, useMemo, type CSSProperties } from 'react';
+import { createPortal } from 'react-dom';
 import { useReveal } from '../hooks/useReveal';
 import { useGridEffect } from '../hooks/useGridEffect';
 import { useApp } from '../context/AppContext';
 import { ART_PROJECTS, type ArtImage, type ArtProject } from '../data/art';
+import { OPEN_SPRING, CLOSE_SPRING, SWAP_SPRING, IOS_EASE, prefersReducedMotion } from '../motion';
 
-// Moves the zoom origin to the cursor so the image zooms in place, inside its frame.
-const track = (e: RMouseEvent<HTMLElement>) => {
-  const el = e.currentTarget;
-  const r = el.getBoundingClientRect();
-  el.style.setProperty('--zx', ((e.clientX - r.left) / r.width) * 100 + '%');
-  el.style.setProperty('--zy', ((e.clientY - r.top) / r.height) * 100 + '%');
-};
+const smallSrc = (im: ArtImage) => (im.w > 1280 ? im.src.replace('.webp', '-sm.webp') : im.src);
 
-function Lightbox({ images, index, onClose, onChange }: {
+/* ------------------------------------------------------------------ *
+ * Image viewer: the picture lifts out of its tile with a spring,
+ * swaps with a short slide, and flies back home when you leave.
+ * ------------------------------------------------------------------ */
+
+type Rect = { left: number; top: number; width: number; height: number };
+
+function fitRect(im: ArtImage): Rect {
+  const vw = window.innerWidth, vh = window.innerHeight;
+  const narrow = vw < 720;
+  const padX = narrow ? 12 : 96;
+  const padTop = narrow ? 72 : 84;
+  const padBottom = narrow ? 92 : 76;
+  const maxW = vw - padX * 2, maxH = vh - padTop - padBottom;
+  const scale = Math.min(maxW / im.w, maxH / im.h, 1.6);
+  const width = Math.round(im.w * scale), height = Math.round(im.h * scale);
+  return { left: Math.round((vw - width) / 2), top: Math.round(padTop + (maxH - height) / 2), width, height };
+}
+
+function flipFrom(from: DOMRect, to: Rect) {
+  const dx = from.left + from.width / 2 - (to.left + to.width / 2);
+  const dy = from.top + from.height / 2 - (to.top + to.height / 2);
+  return `translate(${dx}px, ${dy}px) scale(${from.width / to.width})`;
+}
+
+const onScreen = (r: DOMRect) => r.bottom > 0 && r.top < window.innerHeight && r.width > 0;
+
+function ImageViewer({ images, index, thumbs, onIndex, onClosed }: {
   images: ArtImage[];
   index: number;
-  onClose: () => void;
-  onChange: (i: number) => void;
+  thumbs: React.MutableRefObject<(HTMLElement | null)[]>;
+  onIndex: (i: number) => void;
+  onClosed: () => void;
 }) {
   const { lang } = useApp();
+  const image = images[index];
   const total = images.length;
-  const go = useCallback((d: number) => onChange((index + d + total) % total), [index, total, onChange]);
+  const [rect, setRect] = useState<Rect>(() => fitRect(image));
+  const [closing, setClosing] = useState(false);
+  const [src, setSrc] = useState(() => (thumbs.current[index] as HTMLImageElement | null)?.querySelector('img')?.currentSrc || smallSrc(image));
+  const imgRef = useRef<HTMLImageElement>(null);
+  const backRef = useRef<HTMLButtonElement>(null);
+  const first = useRef(true);
+  const dir = useRef(0);
+  const anim = useRef<Animation | null>(null);
+  const reduced = prefersReducedMotion();
+
+  // Hide the tile whose picture is "out" in the viewer, so it really looks lifted.
+  useEffect(() => {
+    const el = thumbs.current[index];
+    el?.classList.add('is-lifted');
+    return () => el?.classList.remove('is-lifted');
+  }, [index, thumbs]);
+
+  // Sharp version: show the cached thumbnail at once, then swap to full size when ready.
+  useEffect(() => {
+    const thumbImg = thumbs.current[index]?.querySelector('img');
+    setSrc(thumbImg?.currentSrc || smallSrc(image));
+    const full = new Image();
+    full.src = image.src;
+    full.decode?.().then(() => setSrc(image.src)).catch(() => setSrc(image.src));
+    // Warm up the neighbours for instant swaps.
+    [index + 1, index - 1].forEach(i => { const n = images[(i + total) % total]; if (n) new Image().src = n.src; });
+  }, [index, image, images, total, thumbs]);
+
+  useLayoutEffect(() => {
+    const el = imgRef.current;
+    if (!el) return;
+    const target = fitRect(image);
+    setRect(target);
+    anim.current?.cancel();
+    if (first.current) {
+      first.current = false;
+      const thumb = thumbs.current[index]?.getBoundingClientRect();
+      if (thumb && onScreen(thumb) && !reduced) {
+        anim.current = el.animate(
+          [{ transform: flipFrom(thumb, target) }, { transform: 'none' }],
+          { duration: OPEN_SPRING.duration, easing: OPEN_SPRING.easing },
+        );
+      }
+      return;
+    }
+    if (reduced) return;
+    anim.current = el.animate(
+      [{ transform: `translateX(${dir.current * 64}px) scale(.97)`, opacity: 0 }, { transform: 'none', opacity: 1 }],
+      { duration: SWAP_SPRING.duration, easing: SWAP_SPRING.easing },
+    );
+  }, [index, image, thumbs, reduced]);
+
+  const go = useCallback((d: number) => {
+    if (closing) return;
+    dir.current = d;
+    onIndex((index + d + total) % total);
+  }, [closing, index, total, onIndex]);
+
+  const close = useCallback(() => {
+    if (closing) return;
+    setClosing(true);
+    // The header fades back in while the picture flies home underneath it.
+    document.documentElement.classList.remove('art-viewing');
+    const el = imgRef.current;
+    const thumb = thumbs.current[index]?.getBoundingClientRect();
+    const current = el ? getComputedStyle(el).transform : 'none';
+    anim.current?.cancel();
+    if (!el || reduced) { onClosed(); return; }
+    const to = thumb && onScreen(thumb)
+      ? [{ transform: flipFrom(thumb, rect) }]
+      : [{ transform: 'scale(.94)', opacity: 0 }];
+    const a = el.animate(
+      [{ transform: current === 'none' ? 'none' : current, opacity: 1 }, ...to],
+      { duration: thumb && onScreen(thumb) ? CLOSE_SPRING.duration : 320, easing: thumb && onScreen(thumb) ? CLOSE_SPRING.easing : IOS_EASE, fill: 'forwards' },
+    );
+    a.onfinish = onClosed;
+  }, [closing, index, rect, thumbs, reduced, onClosed]);
 
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-      else if (e.key === 'ArrowRight') go(1);
-      else if (e.key === 'ArrowLeft') go(-1);
-    };
-    window.addEventListener('keydown', onKey);
+    backRef.current?.focus({ preventScroll: true, focusVisible: false } as FocusOptions);
+    document.documentElement.classList.add('art-viewing');
     const prev = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     return () => {
-      window.removeEventListener('keydown', onKey);
+      document.documentElement.classList.remove('art-viewing');
       document.body.style.overflow = prev;
     };
-  }, [go, onClose]);
+  }, []);
 
-  const image = images[index];
-  return (
-    <div className="art-lb" role="dialog" aria-modal="true" onClick={onClose}>
-      <button className="art-lb-btn art-lb-close" aria-label="Close" onClick={onClose}>×</button>
-      <button className="art-lb-btn art-lb-prev" aria-label="Previous" onClick={e => { e.stopPropagation(); go(-1); }}>‹</button>
-      <button className="art-lb-btn art-lb-next" aria-label="Next" onClick={e => { e.stopPropagation(); go(1); }}>›</button>
-      <img src={image.src} alt={image[lang]} onClick={e => e.stopPropagation()} />
-      <div className="art-lb-cap mono" onClick={e => e.stopPropagation()}>
-        <span>{image[lang]}</span>
-        <span>{index + 1} / {total}</span>
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') close();
+      else if (e.key === 'ArrowRight') go(1);
+      else if (e.key === 'ArrowLeft') go(-1);
+    };
+    const onResize = () => setRect(fitRect(image));
+    window.addEventListener('keydown', onKey);
+    window.addEventListener('resize', onResize);
+    return () => { window.removeEventListener('keydown', onKey); window.removeEventListener('resize', onResize); };
+  }, [close, go, image]);
+
+  // Swipe on touch screens.
+  const swipe = useRef<{ x: number; y: number } | null>(null);
+
+  return createPortal(
+    <div
+      className={`art-viewer${closing ? ' is-closing' : ''}`}
+      role="dialog"
+      aria-modal="true"
+      aria-label={image[lang]}
+      onPointerDown={e => { swipe.current = { x: e.clientX, y: e.clientY }; }}
+      onPointerUp={e => {
+        const s = swipe.current; swipe.current = null;
+        if (!s || e.pointerType === 'mouse') return;
+        const dx = e.clientX - s.x, dy = e.clientY - s.y;
+        if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) go(dx < 0 ? 1 : -1);
+      }}
+    >
+      <div className="art-viewer-backdrop" onClick={close} />
+      <img
+        ref={imgRef}
+        key={index}
+        className="art-viewer-img"
+        src={src}
+        alt={image[lang]}
+        draggable={false}
+        style={{ left: rect.left, top: rect.top, width: rect.width, height: rect.height }}
+        onClick={close}
+      />
+      <div className="art-viewer-top">
+        <button ref={backRef} type="button" className="art-viewer-back" onClick={close}>
+          <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true"><path d="M15 9H3.5M8 4L3 9l5 5" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" /></svg>
+          <span>{lang === 'es' ? 'Volver' : 'Back'}</span>
+        </button>
+        <span className="art-viewer-count mono">{String(index + 1).padStart(2, '0')} / {String(total).padStart(2, '0')}</span>
       </div>
-    </div>
+      {total > 1 && (
+        <>
+          <button type="button" className="art-viewer-nav is-prev" aria-label={lang === 'es' ? 'Anterior' : 'Previous'} onClick={() => go(-1)}>
+            <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M12.5 4.5L7 10l5.5 5.5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
+          </button>
+          <button type="button" className="art-viewer-nav is-next" aria-label={lang === 'es' ? 'Siguiente' : 'Next'} onClick={() => go(1)}>
+            <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M7.5 4.5L13 10l-5.5 5.5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
+          </button>
+        </>
+      )}
+      <p className="art-viewer-cap" key={`cap-${index}`}>{image[lang]}</p>
+    </div>,
+    document.body,
   );
 }
+
+/* ------------------------------------------------------------------ *
+ * Justified rows: every image keeps its real proportions and each row
+ * fills the width exactly, so there are no grey bars and no gaps.
+ * ------------------------------------------------------------------ */
+
+type Tile = { im: ArtImage; i: number; aspect: number; still: number };
+
+function buildRows(tiles: Tile[], width: number, gap: number): Tile[][] {
+  if (width < 640) return tiles.map(t => [t]);
+  const target = Math.max(240, Math.min(340, width * 0.29));
+  const n = tiles.length;
+  const heightOf = (i: number, j: number) => {
+    let sum = 0;
+    for (let k = i; k < j; k++) sum += tiles[k].aspect;
+    return (width - gap * (j - i - 1)) / sum;
+  };
+  // Pick the row breaks that keep every row closest to the target height
+  // (each row always fills the width exactly). Tall rows are penalised more.
+  const cost = new Array<number>(n + 1).fill(Infinity);
+  const prev = new Array<number>(n + 1).fill(0);
+  cost[0] = 0;
+  for (let j = 1; j <= n; j++) {
+    for (let i = Math.max(0, j - 4); i < j; i++) {
+      const h = heightOf(i, j);
+      const d = (h - target) / target;
+      const c = cost[i] + (d > 0 ? d * d * 2.2 : d * d);
+      if (c < cost[j]) { cost[j] = c; prev[j] = i; }
+    }
+  }
+  const rows: Tile[][] = [];
+  for (let j = n; j > 0; j = prev[j]) rows.unshift(tiles.slice(prev[j], j));
+  return rows;
+}
+
+function JustifiedStack({ project, onOpen, thumbs }: {
+  project: ArtProject;
+  onOpen: (still: number) => void;
+  thumbs: React.MutableRefObject<(HTMLElement | null)[]>;
+}) {
+  const { lang, t } = useApp();
+  const wrap = useRef<HTMLDivElement>(null);
+  const [width, setWidth] = useState(0);
+  const gap = width < 640 ? 10 : 14;
+
+  useLayoutEffect(() => {
+    const el = wrap.current;
+    if (!el) return;
+    const measure = () => setWidth(el.clientWidth);
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  const tiles = useMemo(() => {
+    let still = 0;
+    return project.images.map((im, i) => ({ im, i, aspect: im.w / im.h, still: im.video ? -1 : still++ }));
+  }, [project]);
+  const rows = useMemo(() => (width ? buildRows(tiles, width, gap) : []), [tiles, width, gap]);
+
+  // Tiles glide in as they scroll into view.
+  useEffect(() => {
+    const el = wrap.current;
+    if (!el) return;
+    const io = new IntersectionObserver(entries => {
+      entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } });
+    }, { rootMargin: '0px 0px -6% 0px' });
+    el.querySelectorAll('.art-tile:not(.in)').forEach(n => io.observe(n));
+    return () => io.disconnect();
+  }, [rows]);
+
+  return (
+    <section className="art-stack" ref={wrap} style={{ '--gap': `${gap}px` } as CSSProperties}>
+      {rows.map((row, r) => (
+        <div className="art-row" key={r}>
+          {row.map((tile, k) => {
+            const { im } = tile;
+            const style = { flex: `${tile.aspect} 1 0%`, aspectRatio: `${im.w} / ${im.h}`, '--k': k } as CSSProperties;
+            return (
+              <figure className="art-tile" key={im.src} style={style}>
+                {im.video ? (
+                  <video src={im.video} poster={im.src} controls loop muted playsInline preload="none" aria-label={im[lang]} />
+                ) : (
+                  <button
+                    type="button"
+                    className="art-tile-btn"
+                    ref={el => { thumbs.current[tile.still] = el; }}
+                    onClick={() => onOpen(tile.still)}
+                    aria-label={`${im[lang]} — ${t('art_zoom')}`}
+                  >
+                    <img
+                      src={smallSrc(im)}
+                      srcSet={im.w > 1280 ? `${smallSrc(im)} 1280w, ${im.src} ${im.w}w` : undefined}
+                      sizes="(max-width: 640px) 100vw, 45vw"
+                      alt={im[lang]}
+                      loading={r < 2 ? 'eager' : 'lazy'}
+                      decoding="async"
+                      draggable={false}
+                    />
+                    <figcaption>{im[lang]}</figcaption>
+                  </button>
+                )}
+              </figure>
+            );
+          })}
+        </div>
+      ))}
+    </section>
+  );
+}
+
+/* ------------------------------------------------------------------ */
 
 function ArtHeader() {
   const { lang, toggleLang, t } = useApp();
@@ -87,10 +345,10 @@ function Gallery() {
         </a>
       </section>
       <section className="art-grid">
-        {ART_PROJECTS.map(p => (
-          <a key={p.slug} className="art-card" href={`#/art/${p.slug}`} draggable="false" data-reveal>
-            <div className="art-card-img" onMouseMove={track}>
-              <img src={p.cover} alt={p.title} loading="lazy" />
+        {ART_PROJECTS.map((p, i) => (
+          <a key={p.slug} className="art-card" href={`#/art/${p.slug}`} draggable="false" data-reveal style={{ '--i': i % 3 } as CSSProperties}>
+            <div className="art-card-img">
+              <img src={p.cover} alt={p.title} loading={i < 3 ? 'eager' : 'lazy'} decoding="async" />
               <span className="art-card-view mono">{t('art_view')} →</span>
             </div>
             <div className="art-card-meta">
@@ -110,9 +368,10 @@ function Gallery() {
 function Project({ project }: { project: ArtProject }) {
   const { lang, t } = useApp();
   const [open, setOpen] = useState<number | null>(null);
-  const close = useCallback(() => setOpen(null), []);
-  const stills = project.images.filter(im => !im.video);
+  const stills = useMemo(() => project.images.filter(im => !im.video), [project]);
+  const thumbs = useRef<(HTMLElement | null)[]>([]);
   const reveal = useReveal<HTMLDivElement>();
+  const next = ART_PROJECTS[(ART_PROJECTS.findIndex(p => p.slug === project.slug) + 1) % ART_PROJECTS.length];
 
   return (
     <div ref={reveal}>
@@ -138,26 +397,26 @@ function Project({ project }: { project: ArtProject }) {
           </a>
         )}
       </section>
-      <section className="art-stack">
-        {project.images.map((im, i) => (
-          <figure key={im.src} data-reveal>
-            {im.video ? (
-              <video className="art-stack-video" src={im.video} poster={im.src} width={im.w} height={im.h}
-                controls loop muted playsInline preload="none" aria-label={im[lang]} />
-            ) : (
-              <button className="art-stack-img" onMouseMove={track} onClick={() => setOpen(stills.indexOf(im))} aria-label={`${im[lang]} — ${t('art_zoom')}`}>
-                <img
-                  src={im.src}
-                  srcSet={im.w > 1280 ? `${im.src.replace('.webp', '-sm.webp')} 1280w, ${im.src} ${im.w}w` : undefined}
-                  sizes="(max-width: 900px) 100vw, 1336px"
-                  alt={im[lang]} width={im.w} height={im.h} loading={i < 2 ? 'eager' : 'lazy'} />
-              </button>
-            )}
-            <figcaption className="mono">{String(i + 1).padStart(2, '0')} — {im[lang]}</figcaption>
-          </figure>
-        ))}
-      </section>
-      {open !== null && <Lightbox images={stills} index={open} onClose={close} onChange={setOpen} />}
+
+      <JustifiedStack key={project.slug} project={project} thumbs={thumbs} onOpen={setOpen} />
+
+      {next && next.slug !== project.slug && (
+        <section className="art-next-wrap">
+          <a className="art-next" href={`#/art/${next.slug}`} draggable="false" data-reveal>
+            <div className="art-next-img"><img src={next.cover} alt="" loading="lazy" decoding="async" /></div>
+            <div className="art-next-text">
+              <span className="mono">{t('art_next')}</span>
+              <strong>{next.title}</strong>
+              <em>{next.subtitle[lang]}</em>
+            </div>
+            <svg className="art-next-arrow" width="22" height="22" viewBox="0 0 22 22" fill="none" aria-hidden="true"><path d="M4 11h13M12 5l6 6-6 6" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" /></svg>
+          </a>
+        </section>
+      )}
+
+      {open !== null && (
+        <ImageViewer images={stills} index={open} thumbs={thumbs} onIndex={setOpen} onClosed={() => setOpen(null)} />
+      )}
     </div>
   );
 }
@@ -178,7 +437,7 @@ export default function ArtPage({ route }: { route: string }) {
       <div className="art-bg" ref={bgRef} aria-hidden="true"><canvas ref={canvasRef} /></div>
       <ArtHeader />
       <main>
-        {slug && project ? <Project project={project} /> : <Gallery />}
+        {slug && project ? <Project key={project.slug} project={project} /> : <Gallery />}
         {slug && !project && <p className="art-empty">{t('art_notfound')}</p>}
       </main>
       <footer className="art-foot mono">
