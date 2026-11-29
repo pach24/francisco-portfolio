@@ -1,12 +1,24 @@
 import { useEffect, type RefObject } from 'react';
+import { isLite } from '../perf';
 
+/**
+ * Animated dot grid that bends toward the pointer.
+ *
+ * Performance notes (it runs behind several sections at once):
+ * - Only animates while its section is on screen and the tab is visible.
+ * - Only redraws the band of the canvas that is inside the viewport.
+ * - Resting dots are batched into a single path and filled once per frame;
+ *   only the few dots near the pointer are drawn one by one.
+ * - Device pixel ratio is capped, since the dots are tiny and soft anyway.
+ * - In lite mode (see src/perf.ts) it redraws at 30 fps.
+ */
 class GridEffect {
   canvas: HTMLCanvasElement;
   ctx: CanvasRenderingContext2D;
   section: HTMLElement;
   width = 0;
   height = 0;
-  mouse = { x: 0, y: 0 };
+  client = { x: -1e4, y: -1e4 };
   target = { x: 0, y: 0 };
   time = 0;
   density = 35;
@@ -20,37 +32,57 @@ class GridEffect {
   baseWaveAmplitude = 8;
   waveFrequency = 0.02;
   destroyed = false;
+  running = false;
+  onScreen = false;
   dpr = 1;
   rafId = 0;
+  lastFrame = 0;
+  observer: IntersectionObserver;
   resizeHandler: () => void = () => {};
-  mouseMoveHandler: (e: MouseEvent) => void = () => {};
-  touchMoveHandler: (e: TouchEvent) => void = () => {};
+  pointerHandler: (e: MouseEvent) => void = () => {};
+  touchHandler: (e: TouchEvent) => void = () => {};
+  visibilityHandler: () => void = () => {};
 
   constructor(canvas: HTMLCanvasElement, section: HTMLElement) {
     this.canvas = canvas;
     this.ctx = canvas.getContext('2d')!;
     this.section = section;
+    this.observer = new IntersectionObserver(([entry]) => {
+      this.onScreen = entry.isIntersecting;
+      this.sync();
+    }, { rootMargin: '120px 0px' });
     this.init();
   }
 
   init() {
-    this.dpr = window.devicePixelRatio || 1;
+    this.dpr = Math.min(window.devicePixelRatio || 1, 1.5);
     this.resizeCanvas();
     this.resizeHandler = () => this.resizeCanvas();
-    this.mouseMoveHandler = (e) => {
-      const rect = this.canvas.getBoundingClientRect();
-      this.mouse.x = e.clientX - rect.left;
-      this.mouse.y = e.clientY - rect.top;
-    };
-    this.touchMoveHandler = (e) => {
+    this.pointerHandler = (e) => { this.client.x = e.clientX; this.client.y = e.clientY; };
+    this.touchHandler = (e) => {
       const t = e.touches[0];
-      if (t) this.mouseMoveHandler({ clientX: t.clientX, clientY: t.clientY } as MouseEvent);
+      if (t) { this.client.x = t.clientX; this.client.y = t.clientY; }
     };
+    this.visibilityHandler = () => this.sync();
     window.addEventListener('resize', this.resizeHandler);
-    window.addEventListener('mousemove', this.mouseMoveHandler);
-    window.addEventListener('touchmove', this.touchMoveHandler, { passive: true });
-    window.addEventListener('touchstart', this.touchMoveHandler, { passive: true });
-    this.animate();
+    window.addEventListener('mousemove', this.pointerHandler, { passive: true });
+    window.addEventListener('touchmove', this.touchHandler, { passive: true });
+    window.addEventListener('touchstart', this.touchHandler, { passive: true });
+    document.addEventListener('visibilitychange', this.visibilityHandler);
+    this.observer.observe(this.section);
+  }
+
+  /** Start or stop the loop depending on whether anyone can see it. */
+  sync() {
+    const shouldRun = this.onScreen && !document.hidden && !this.destroyed;
+    if (shouldRun && !this.running) {
+      this.running = true;
+      this.lastFrame = 0;
+      this.rafId = requestAnimationFrame(this.frame);
+    } else if (!shouldRun && this.running) {
+      this.running = false;
+      cancelAnimationFrame(this.rafId);
+    }
   }
 
   resizeCanvas() {
@@ -59,75 +91,103 @@ class GridEffect {
     const h = this.section.offsetHeight;
     this.canvas.style.width = w + 'px';
     this.canvas.style.height = h + 'px';
-    this.canvas.width = w * this.dpr;
-    this.canvas.height = h * this.dpr;
-    this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    this.canvas.width = Math.round(w * this.dpr);
+    this.canvas.height = Math.round(h * this.dpr);
     this.width = w;
     this.height = h;
     this.target.x = w / 2;
     this.target.y = h / 2;
   }
 
-  drawRoundedRect(x: number, y: number, w: number, h: number, r: number, color: string) {
-    this.ctx.beginPath();
-    if (this.ctx.roundRect) this.ctx.roundRect(x, y, w, h, r);
-    else this.ctx.rect(x, y, w, h);
-    this.ctx.fillStyle = color;
-    this.ctx.fill();
-  }
+  frame = (now: number) => {
+    if (!this.running) return;
+    this.rafId = requestAnimationFrame(this.frame);
+    // On modest GPUs the grid runs at 30 fps; motion stays time-based so it looks the same.
+    if (isLite() && this.lastFrame && now - this.lastFrame < 30) return;
+    // Keep the wave speed tied to time rather than frame rate (60 fps reference).
+    const dt = this.lastFrame ? Math.min(3, (now - this.lastFrame) / 16.667) : 1;
+    this.lastFrame = now;
+    this.draw(dt);
+  };
 
-  animate() {
-    if (this.destroyed) return;
-    this.rafId = requestAnimationFrame(() => this.animate());
-    this.time += this.waveSpeed;
-    this.target.x += (this.mouse.x - this.target.x) * this.easeFactor;
-    this.target.y += (this.mouse.y - this.target.y) * this.easeFactor;
-    this.ctx.clearRect(0, 0, this.width, this.height);
+  draw(dt: number) {
+    const { ctx, dpr, density, influenceRadius } = this;
+    const rect = this.canvas.getBoundingClientRect();
+    const mouseX = this.client.x - rect.left;
+    const mouseY = this.client.y - rect.top;
 
-    for (let i = 0; i < this.width + this.density; i += this.density) {
-      for (let j = 0; j < this.height + this.density; j += this.density) {
-        const dxInit = i - this.target.x;
-        const dyInit = j - this.target.y;
+    this.time += this.waveSpeed * dt;
+    const ease = 1 - Math.pow(1 - this.easeFactor, dt);
+    this.target.x += (mouseX - this.target.x) * ease;
+    this.target.y += (mouseY - this.target.y) * ease;
+
+    // Only the slice of the canvas that is inside the viewport (plus a margin).
+    const margin = density + this.baseWaveAmplitude + this.maxExtraLength + 4;
+    const bandTop = Math.max(0, -rect.top - margin);
+    const bandBottom = Math.min(this.height + density, window.innerHeight - rect.top + margin);
+    if (bandBottom <= bandTop) return;
+
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, bandTop, this.width, bandBottom - bandTop);
+
+    const tx = this.target.x, ty = this.target.y;
+    const firstRow = Math.max(0, Math.floor(bandTop / density) * density);
+    const resting = new Path2D();
+    const active: number[] = [];
+
+    for (let i = 0; i < this.width + density; i += density) {
+      for (let j = firstRow; j < bandBottom; j += density) {
+        const dxInit = i - tx;
+        const dyInit = j - ty;
         const distInit = Math.sqrt(dxInit * dxInit + dyInit * dyInit);
-        const influence = distInit < this.influenceRadius ? 1 - distInit / this.influenceRadius : 0;
-        const smoothInfluence = Math.pow(influence, 2);
-        const waveReducer = 1 - smoothInfluence * 0.8;
-        const currentAmplitude = this.baseWaveAmplitude * waveReducer;
-        const offsetX = Math.sin(this.time + (i + j) * this.waveFrequency) * currentAmplitude;
-        const offsetY = Math.cos(this.time + (i - j) * this.waveFrequency) * currentAmplitude;
-        const posX = i + offsetX;
-        const posY = j + offsetY;
-        const dx = posX - this.target.x;
-        const dy = posY - this.target.y;
+        const influence = distInit < influenceRadius ? 1 - distInit / influenceRadius : 0;
+        const waveReducer = 1 - influence * influence * 0.8;
+        const amp = this.baseWaveAmplitude * waveReducer;
+        const posX = i + Math.sin(this.time + (i + j) * this.waveFrequency) * amp;
+        const posY = j + Math.cos(this.time + (i - j) * this.waveFrequency) * amp;
+        const dx = posX - tx;
+        const dy = posY - ty;
         const distance = Math.sqrt(dx * dx + dy * dy);
-        let capWidth = this.defaultWidth;
-        let capHeight = this.defaultHeight;
-        let opacity = 0.08;
-        let angle = 0;
-        if (distance < this.influenceRadius) {
-          const finalInfluence = 1 - distance / this.influenceRadius;
-          const finalSmooth = Math.pow(finalInfluence, 2);
-          capWidth = this.defaultWidth + this.maxExtraThickness * finalSmooth;
-          capHeight = this.defaultHeight + this.maxExtraLength * finalSmooth;
-          opacity = 0.08 + 0.25 * finalSmooth;
-          angle = Math.atan2(dy, dx) + Math.PI / 2;
+        if (distance < influenceRadius) {
+          active.push(posX, posY, dx, dy, distance);
+        } else {
+          resting.moveTo(posX + 1, posY);
+          resting.arc(posX, posY, 1, 0, Math.PI * 2);
         }
-        this.ctx.save();
-        this.ctx.translate(posX, posY);
-        this.ctx.rotate(angle);
-        this.drawRoundedRect(-capWidth / 2, -capHeight / 2, capWidth, capHeight, capWidth / 2, `rgba(255,255,255,${opacity})`);
-        this.ctx.restore();
       }
     }
+
+    ctx.fillStyle = 'rgba(255,255,255,0.08)';
+    ctx.fill(resting);
+
+    for (let k = 0; k < active.length; k += 5) {
+      const posX = active[k], posY = active[k + 1], dx = active[k + 2], dy = active[k + 3], distance = active[k + 4];
+      const f = 1 - distance / influenceRadius;
+      const smooth = f * f;
+      const w = this.defaultWidth + this.maxExtraThickness * smooth;
+      const h = this.defaultHeight + this.maxExtraLength * smooth;
+      const angle = Math.atan2(dy, dx) + Math.PI / 2;
+      const cos = Math.cos(angle) * dpr, sin = Math.sin(angle) * dpr;
+      ctx.setTransform(cos, sin, -sin, cos, posX * dpr, posY * dpr);
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(-w / 2, -h / 2, w, h, w / 2);
+      else ctx.rect(-w / 2, -h / 2, w, h);
+      ctx.fillStyle = `rgba(255,255,255,${0.08 + 0.25 * smooth})`;
+      ctx.fill();
+    }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
 
   destroy() {
     this.destroyed = true;
-    if (this.rafId) cancelAnimationFrame(this.rafId);
+    this.running = false;
+    cancelAnimationFrame(this.rafId);
+    this.observer.disconnect();
     window.removeEventListener('resize', this.resizeHandler);
-    window.removeEventListener('mousemove', this.mouseMoveHandler);
-    window.removeEventListener('touchmove', this.touchMoveHandler);
-    window.removeEventListener('touchstart', this.touchMoveHandler);
+    window.removeEventListener('mousemove', this.pointerHandler);
+    window.removeEventListener('touchmove', this.touchHandler);
+    window.removeEventListener('touchstart', this.touchHandler);
+    document.removeEventListener('visibilitychange', this.visibilityHandler);
   }
 }
 
@@ -140,9 +200,11 @@ export function useGridEffect(
     const section = sectionRef.current;
     if (!canvas || !section) return;
     const effect = new GridEffect(canvas, section);
-    const timer = setTimeout(() => effect.resizeCanvas(), 800);
+    // Sections grow as images and fonts load: keep the canvas matched to them.
+    const ro = new ResizeObserver(() => effect.resizeCanvas());
+    ro.observe(section);
     return () => {
-      clearTimeout(timer);
+      ro.disconnect();
       effect.destroy();
     };
   }, []);

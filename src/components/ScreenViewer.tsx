@@ -171,16 +171,16 @@ export function useScreenViewer() {
 type ViewerProps = ReturnType<typeof useScreenViewer> & {
   images: string[];
   caption: ScreenCaption | null;
-  closeLabel: string;
+  backLabel: string;
 };
 
-export function ScreenViewer({ active, phase, layout, phone, close, images, caption, closeLabel }: ViewerProps) {
-  const closeBtn = useRef<HTMLButtonElement | null>(null);
+export function ScreenViewer({ active, phase, layout, phone, close, images, caption, backLabel }: ViewerProps) {
+  const backBtn = useRef<HTMLButtonElement | null>(null);
   const isOpen = phase === 'opening' || phase === 'open';
 
   useEffect(() => {
     // Move focus into the dialog without painting a focus ring on mouse opens.
-    if (phase === 'opening') closeBtn.current?.focus({ preventScroll: true, focusVisible: false } as FocusOptions);
+    if (phase === 'opening') backBtn.current?.focus({ preventScroll: true, focusVisible: false } as FocusOptions);
   }, [phase]);
 
   const pad = (n: number) => String(n).padStart(2, '0');
@@ -205,15 +205,26 @@ export function ScreenViewer({ active, phase, layout, phone, close, images, capt
           </div>
           {caption && (
             <div className="scv-caption" style={layout.caption}>
-              <span className="scv-cap-idx" style={{ '--i': 0 } as CSSProperties}>{pad(active + 1)} / {pad(images.length)}</span>
-              <h3 style={{ '--i': 1 } as CSSProperties}>{caption.title}</h3>
-              {caption.tag && <span className="scv-cap-tag" style={{ '--i': 2 } as CSSProperties}>{caption.tag}</span>}
-              <p style={{ '--i': 3 } as CSSProperties}>{caption.body}</p>
+              {/* Back sits right next to the content the reader is looking at, not in a far corner */}
+              <button
+                ref={backBtn}
+                type="button"
+                className="scv-back"
+                style={{ '--i': 0 } as CSSProperties}
+                onClick={() => close()}
+              >
+                <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true"><path d="M15 9H3.5M8 4L3 9l5 5" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" /></svg>
+                <span>{backLabel}</span>
+              </button>
+              <span className="scv-cap-idx" style={{ '--i': 1 } as CSSProperties}>{pad(active + 1)} / {pad(images.length)}</span>
+              <h3 style={{ '--i': 2 } as CSSProperties}>{caption.title}</h3>
+              {caption.tag && <span className="scv-cap-tag" style={{ '--i': 3 } as CSSProperties}>{caption.tag}</span>}
+              <p style={{ '--i': 4 } as CSSProperties}>{caption.body}</p>
               {caption.link && (
                 <a
                   className="scv-cap-link"
                   href={caption.link.href}
-                  style={{ '--i': 4 } as CSSProperties}
+                  style={{ '--i': 5 } as CSSProperties}
                   onClick={(e) => { e.preventDefault(); const href = caption.link!.href; close(() => { window.location.hash = href; }); }}
                 >
                   <span>{caption.link.label}</span>
@@ -225,9 +236,6 @@ export function ScreenViewer({ active, phase, layout, phone, close, images, capt
         </>
       )}
 
-      <button ref={closeBtn} className="scv-close" aria-label={closeLabel} onClick={close} tabIndex={isOpen ? 0 : -1}>
-        <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg>
-      </button>
     </div>,
     document.body,
   );

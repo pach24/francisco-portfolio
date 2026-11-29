@@ -277,7 +277,6 @@ button { font-family: inherit; cursor: pointer; border: none; background: none; 
   border: 1px solid rgba(31, 34, 42, 0.8);
   border-radius: 10px;
   transition: all 0.3s cubic-bezier(.2,.9,.3,1.3);
-  backdrop-filter: blur(4px);
 }
 .rs-logo:hover { transform: translateY(-4px) scale(1.1); }
 .rs-logo.rs-kotlin:hover { border-color: #7F52FF; background: rgba(127, 82, 255, 0.12); box-shadow: 0 0 40px rgba(127, 82, 255, 0.25); }
@@ -337,6 +336,8 @@ button { font-family: inherit; cursor: pointer; border: none; background: none; 
 .sc-float.sc-d3 { animation-delay: -4.1s; }
 .sc-float.sc-d4 { animation-delay: -0.6s; }
 .sc-float.sc-d5 { animation-delay: -3.5s; }
+#phones-scene.is-offscreen .sc-float,
+#phones-scene.is-viewing .sc-float { animation-play-state: paused; }
 
 /* Card lifted into the viewer: keep its slot, freeze its float so the phone lands exactly on it */
 .screen-card.sc-lifted { visibility: hidden; animation-play-state: paused; }
@@ -412,20 +413,21 @@ button { font-family: inherit; cursor: pointer; border: none; background: none; 
 .scv-cap-link:hover svg { transform: translate(2px, -2px); }
 .scv-caption p { margin: 22px 0 0; font-size: 17px; line-height: 1.6; color: #b4b8c0; max-width: 34ch; }
 
-.scv-close {
-  position: fixed; top: 24px; right: 24px;
-  width: 44px; height: 44px; border-radius: 50%;
-  display: grid; place-items: center;
-  color: #fff;
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
-  opacity: 0; transform: scale(.8);
-  transition: opacity .25s ease, transform .25s ease, background .2s ease;
+.scv-back {
+  display: inline-flex !important; align-items: center; gap: 10px;
+  min-height: 46px; padding: 0 20px 0 16px; margin-bottom: 30px;
+  border-radius: 999px;
+  font: 500 15px/1 var(--font-sans); color: var(--fg);
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  pointer-events: auto; cursor: pointer;
+  transition: background-color .25s ease, border-color .25s ease, color .25s ease;
 }
-.scv.is-open .scv-close { opacity: 1; transform: none; transition: opacity .5s ease .25s, transform .6s cubic-bezier(0.16, 1, 0.3, 1) .25s, background .2s ease; }
-.scv-close:hover { background: rgba(255, 255, 255, 0.16); }
-.scv-close:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.scv-back svg { transition: transform .45s var(--ease-spring, cubic-bezier(0.34, 1.56, 0.64, 1)); }
+.scv-back:hover { background: rgba(59, 130, 246, 0.16); border-color: var(--accent); }
+.scv-back:hover svg { transform: translateX(-4px); }
+.scv-back:active { background: rgba(59, 130, 246, 0.26); }
+.scv-back:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 
 @media (max-width: 900px) {
   .scv-caption p { margin-left: auto; margin-right: auto; }
@@ -504,8 +506,6 @@ button { font-family: inherit; cursor: pointer; border: none; background: none; 
 .about-card {
   position: relative;
   background: var(--panel);
-  backdrop-filter: blur(24px);
-  -webkit-backdrop-filter: blur(24px);
   border: 1px solid transparent;
   background-image:
     linear-gradient(var(--panel), var(--panel)),
@@ -547,7 +547,6 @@ button { font-family: inherit; cursor: pointer; border: none; background: none; 
   display: flex; align-items: center; gap: 9px;
   padding: 7px 15px;
   background: rgba(255,255,255,0.04);
-  backdrop-filter: blur(12px);
   border: 1px solid rgba(255,255,255,0.1);
   border-radius: 999px;
   font-family: var(--font-serif);
@@ -833,9 +832,7 @@ button { font-family: inherit; cursor: pointer; border: none; background: none; 
   position: absolute; z-index: 100;
   width: 300px;
   right: calc(-300px - 40px); top: 40px;
-  background: rgba(28, 28, 30, 0.75);
-  backdrop-filter: blur(30px) saturate(200%) brightness(80%);
-  -webkit-backdrop-filter: blur(30px) saturate(200%) brightness(80%);
+  background: rgba(24, 24, 26, 0.96);
   border-radius: 22px;
   padding: 16px;
   color: #fff;
@@ -941,8 +938,7 @@ button { font-family: inherit; cursor: pointer; border: none; background: none; 
 
 .proj-card {
   width: 100%;
-  background: rgba(255,255,255,0.02);
-  backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+  background: #0e0e0f;
   border-radius: 24px; padding: 32px;
   display: flex; flex-direction: column; gap: 24px;
   min-height: 540px; position: relative; overflow: hidden;
@@ -962,7 +958,7 @@ button { font-family: inherit; cursor: pointer; border: none; background: none; 
   opacity: 0; transition: opacity 0.5s; pointer-events: none; z-index: 0;
 }
 .proj-card > * { position: relative; z-index: 1; }
-.proj-card:hover { transform: translateY(-8px) scale(1.01); background: rgba(255,255,255,0.04); box-shadow: 0 30px 60px -12px rgba(0,0,0,0.5); }
+.proj-card:hover { transform: translateY(-8px) scale(1.01); background: #131314; box-shadow: 0 30px 60px -12px rgba(0,0,0,0.5); }
 .proj-card:hover::before { background: linear-gradient(135deg, transparent 0%, rgba(255,255,255,0.2) 50%, transparent 100%); }
 .proj-card:hover::after { opacity: 1; }
 
@@ -988,8 +984,7 @@ button { font-family: inherit; cursor: pointer; border: none; background: none; 
 .skills-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 24px; }
 .skill-card {
   position: relative;
-  background: rgba(255,255,255,0.02);
-  backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+  background: #0e0e0f;
   border-radius: 24px; padding: 32px;
   transition: all 0.5s cubic-bezier(0.16, 1, 0.3, 1);
   display: flex; flex-direction: column; gap: 24px; overflow: hidden;
@@ -1003,7 +998,7 @@ button { font-family: inherit; cursor: pointer; border: none; background: none; 
 }
 .skill-card::after { content: ''; position: absolute; inset: 0; background: radial-gradient(circle at 50% 0%, rgba(255,255,255,0.08) 0%, transparent 75%); opacity: 0; transition: opacity 0.5s; pointer-events: none; z-index: 0; }
 .skill-card > * { position: relative; z-index: 1; }
-.skill-card:hover { transform: translateY(-8px) scale(1.01); background: rgba(255,255,255,0.04); box-shadow: 0 30px 60px -12px rgba(0,0,0,0.5); }
+.skill-card:hover { transform: translateY(-8px) scale(1.01); background: #131314; box-shadow: 0 30px 60px -12px rgba(0,0,0,0.5); }
 .skill-card:hover::before { background: linear-gradient(135deg, transparent 0%, rgba(255,255,255,0.25) 50%, transparent 100%); }
 .skill-card:hover::after { opacity: 1; }
 .skill-card.featured { grid-row: span 2; }
@@ -1027,7 +1022,7 @@ button { font-family: inherit; cursor: pointer; border: none; background: none; 
   display: inline-flex; align-items: center; gap: 10px;
   padding: 16px 28px; font-size: 14px; font-weight: 500;
   border: 1px solid rgba(255,255,255,0.1); background: rgba(255,255,255,0.02);
-  backdrop-filter: blur(10px); border-radius: 999px; color: #fff;
+  border-radius: 999px; color: #fff;
   transition: all 0.3s;
 }
 .cta-ghost:hover { border-color: rgba(255,255,255,0.2); background: rgba(255,255,255,0.06); transform: translateY(-2px); }
@@ -1052,8 +1047,7 @@ button { font-family: inherit; cursor: pointer; border: none; background: none; 
 .email-cta {
   display: inline-flex; align-items: center; gap: 24px;
   padding: 26px 42px;
-  background: rgba(255,255,255,0.03);
-  backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+  background: #101012;
   border: 1px solid rgba(255,255,255,0.1);
   color: #fff; border-radius: 100px;
   font-size: clamp(18px, 2.5vw, 26px); font-weight: 600;
@@ -1062,7 +1056,7 @@ button { font-family: inherit; cursor: pointer; border: none; background: none; 
   box-shadow: 0 20px 40px rgba(0,0,0,0.2);
   cursor: pointer;
 }
-.email-cta:hover { transform: scale(1.05) translateY(-5px); background: rgba(255,255,255,0.06); border-color: var(--accent); box-shadow: 0 30px 60px rgba(0,0,0,0.4); }
+.email-cta:hover { transform: scale(1.05) translateY(-5px); background: #17171a; border-color: var(--accent); box-shadow: 0 30px 60px rgba(0,0,0,0.4); }
 .em-text { background: linear-gradient(to right, #fff, var(--muted)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; transition: all 0.4s; }
 .email-cta:hover .em-text { background: linear-gradient(to right, #fff, #fff); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
 .em-arrow { font-size: 28px; color: var(--accent); transition: transform 0.5s var(--ease-juicy); }
@@ -1073,15 +1067,15 @@ button { font-family: inherit; cursor: pointer; border: none; background: none; 
 .social {
   display: inline-flex; align-items: center; gap: 12px;
   padding: 14px 24px;
-  background: rgba(255,255,255,0.03); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+  background: #101012;
   border: 1px solid rgba(255,255,255,0.08); border-radius: 100px;
   font-size: 14px; font-weight: 500; color: var(--muted);
   transition: all 0.4s var(--ease-juicy);
 }
-.social:hover { color: #fff; background: rgba(255,255,255,0.06); border-color: var(--accent); transform: translateY(-4px); }
+.social:hover { color: #fff; background: #17171a; border-color: var(--accent); transform: translateY(-4px); }
 .social .mono { font-size: 10px; color: var(--accent); opacity: 0.6; }
 
-.foot { width: 100%; background: rgba(8,9,11,0.4); backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px); border-top: 1px solid rgba(255,255,255,0.05); padding: 32px 40px; position: relative; z-index: 10; }
+.foot { width: 100%; background: #09090b; border-top: 1px solid rgba(255,255,255,0.05); padding: 32px 40px; position: relative; z-index: 10; }
 .foot-inner { max-width: 1200px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: var(--muted-2); letter-spacing: 0.1em; font-family: var(--font-mono); text-transform: uppercase; }
 @media (min-width: 1600px) { .foot-inner { max-width: 1400px; } }
 @media (max-width: 700px) { .foot { padding: 32px 20px; } .foot-inner { flex-direction: column; gap: 16px; text-align: center; } .mega-display { margin-bottom: 60px; } .email-cta { padding: 20px 32px; } }
@@ -1206,3 +1200,15 @@ input[type="range"] { width: 100%; accent-color: var(--accent); }
 .art-foot a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
 .art-foot a:hover { color: #fff; }
 .art-intro .art-ext { margin-top: 28px; }
+
+/* ===== LITE MODE (modest GPUs, e.g. Intel HD/UHD Graphics) =====
+   Same layout and colors; drops live blurs and filter-based transitions. */
+html.perf-lite .nav { backdrop-filter: none; -webkit-backdrop-filter: none; background: rgba(8,9,11,0.97); }
+html.perf-lite .art-head { backdrop-filter: none; -webkit-backdrop-filter: none; background: rgba(10,10,11,0.97); }
+html.perf-lite .scv-backdrop { backdrop-filter: none; -webkit-backdrop-filter: none; background: rgba(5, 6, 9, 0.97); }
+html.perf-lite .t-body > .t-role { filter: none; }
+html.perf-lite .scv-caption > * { animation-name: scv-cap-in-lite; }
+html.perf-lite .scv.is-closing .scv-caption > * { animation-name: scv-cap-out; }
+@keyframes scv-cap-in-lite { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+html.perf-lite .tl-head, html.perf-lite .tl-fill { box-shadow: none; }
+html.perf-lite .art-card-view { backdrop-filter: none; -webkit-backdrop-filter: none; }

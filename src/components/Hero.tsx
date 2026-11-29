@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ScreenViewer, useScreenViewer, type ScreenCaption } from './ScreenViewer';
 import { useApp } from '../context/AppContext';
 import { useHeroReveal } from '../hooks/useReveal';
@@ -31,6 +31,17 @@ function ScreenGrid({ onCardClick, cardRefs, activeIdx }: {
     return () => timers.forEach(clearTimeout);
   }, []);
 
+  // Pause the floating phones while the hero is scrolled away.
+  const sceneRef = useRef<HTMLDivElement>(null);
+  const [offscreen, setOffscreen] = useState(false);
+  useEffect(() => {
+    const el = sceneRef.current;
+    if (!el) return;
+    const io = new IntersectionObserver(([e]) => setOffscreen(!e.isIntersecting));
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+
   const floatClasses = (i: number) => {
     const col = i % 3;
     const dir = col === 1 ? 'sc-up' : '';
@@ -39,7 +50,11 @@ function ScreenGrid({ onCardClick, cardRefs, activeIdx }: {
   };
 
   return (
-    <div id="phones-scene" className={activeIdx !== null ? 'is-viewing' : undefined}>
+    <div
+      id="phones-scene"
+      ref={sceneRef}
+      className={[activeIdx !== null && 'is-viewing', offscreen && 'is-offscreen'].filter(Boolean).join(' ') || undefined}
+    >
       {MOCKS.map((m, i) => (
         <div
           key={i}
@@ -54,7 +69,7 @@ function ScreenGrid({ onCardClick, cardRefs, activeIdx }: {
           aria-label={`View screen ${i + 1}`}
           style={{ transitionDelay: visible[i] ? undefined : `${i * 80}ms`, background: '#000' }}
         >
-          <img src={m.img} alt="" draggable="false" />
+          <img src={m.img} alt="" draggable="false" decoding="async" />
         </div>
       ))}
     </div>
@@ -148,7 +163,7 @@ export default function Hero() {
         </div>
       </div>
 
-      <ScreenViewer {...viewer} images={MOCKS.map(m => m.img)} caption={caption} closeLabel={lang === 'es' ? 'Cerrar' : 'Close'} />
+      <ScreenViewer {...viewer} images={MOCKS.map(m => m.img)} caption={caption} backLabel={lang === 'es' ? 'Volver' : 'Back'} />
     </section>
   );
 }
