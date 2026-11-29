@@ -1,31 +1,46 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useRef, type MouseEvent as RMouseEvent } from 'react';
 import { useApp } from '../context/AppContext';
 import { useReveal } from '../hooks/useReveal';
 
-function SkillCard({ children, featured }: { children: ReactNode; featured?: boolean }) {
-  const cardRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const card = cardRef.current;
-    if (!card) return;
-    const onMove = (e: MouseEvent) => {
-      const r = card.getBoundingClientRect();
-      card.style.setProperty('--mx', ((e.clientX - r.left) / r.width * 100) + '%');
-      card.style.setProperty('--my', ((e.clientY - r.top) / r.height * 100) + '%');
-    };
-    card.addEventListener('mousemove', onMove);
-    return () => card.removeEventListener('mousemove', onMove);
-  }, []);
+const PDF = '/docs/Resume_Francisco_Pacheco_Mobile_Developer.pdf';
 
+/** The actual first page of the CV, as a sheet of paper that tilts toward the pointer. */
+function Sheet({ label }: { label: string }) {
+  const ref = useRef<HTMLAnchorElement>(null);
+  const onMove = (e: RMouseEvent<HTMLAnchorElement>) => {
+    const el = ref.current;
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    const x = (e.clientX - r.left) / r.width - 0.5;
+    const y = (e.clientY - r.top) / r.height - 0.5;
+    el.style.setProperty('--rx', `${(-y * 6).toFixed(2)}deg`);
+    el.style.setProperty('--ry', `${(x * 8).toFixed(2)}deg`);
+  };
+  const reset = () => { ref.current?.style.setProperty('--rx', '0deg'); ref.current?.style.setProperty('--ry', '0deg'); };
   return (
-    <div className={`skill-card${featured ? ' featured' : ''}`} data-reveal ref={cardRef}>
-      {children}
-    </div>
+    <a ref={ref} className="rs-sheet" href={PDF} target="_blank" rel="noopener" onMouseMove={onMove} onMouseLeave={reset} aria-label={label} draggable="false">
+      <span className="rs-sheet-under" aria-hidden="true" />
+      <img src="/img/cv-preview.webp" alt="" loading="lazy" decoding="async" draggable="false" />
+    </a>
   );
 }
 
 export default function Resume() {
   const { t } = useApp();
   const revealRef = useReveal();
+
+  const tools: { label: string; items: string[]; dim?: boolean }[] = [
+    { label: t('rs_daily'), items: ['Kotlin', 'Jetpack Compose', 'Coroutines & Flow', 'Room', 'Retrofit', 'Git'] },
+    { label: t('rs_comfy'), items: ['Clean Architecture', 'MVVM / MVI', 'Firebase', 'Supabase', 'Swift & SwiftUI', 'Figma'] },
+    { label: t('rs_ops'), items: ['MockK & Turbine', 'Jenkins', 'Docker', 'Bash', 'AWS', 'Cloudflare R2'] },
+    { label: t('rs_learning'), items: ['Kotlin Multiplatform', 'iOS'], dim: true },
+  ];
+  const creds = [
+    { y: '2026', what: t('rs_dam'), who: 'IES Los Montecillos' },
+    { y: '2025', what: t('rs_aws'), who: 'AWS Academy' },
+    { y: '2023', what: t('rs_c1'), who: 'Cambridge Assessment' },
+    { y: '2020', what: t('rs_master'), who: 'Málaga' },
+  ];
 
   return (
     <section id="resume" className="section resume" ref={revealRef}>
@@ -35,75 +50,63 @@ export default function Resume() {
           <span className="section-tag mono">{t('s_resume_tag')}</span>
         </div>
 
-        <div className="resume-grid">
-          <div className="resume-copy">
+        <div className="rs">
+          <div className="rs-left">
             <h2 className="h-display" data-reveal>
               <span>{t('resume_h1')} </span>
               <span className="serif italic">{t('resume_h2')} </span>
               <span>{t('resume_h3')}</span>
             </h2>
-            <p className="lede-sm" data-reveal>{t('resume_lede')}</p>
-
-            <div className="resume-ctas" data-reveal>
-              <a href="/docs/Resume_Francisco_Pacheco_Mobile_Developer.pdf" target="_blank" className="cta-primary" draggable="false">
-                <span className="cta-label">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
-                    <circle cx="12" cy="12" r="3"></circle>
-                  </svg>
-                  <span>{t('resume_view')}</span>
-                </span>
-              </a>
-              <a href="/docs/Resume_Francisco_Pacheco_Mobile_Developer.pdf" download="Resume_Francisco_Pacheco_Mobile_Developer.pdf" className="cta-ghost" draggable="false">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-                  <polyline points="7 10 12 15 17 10"></polyline>
-                  <line x1="12" y1="15" x2="12" y2="3"></line>
-                </svg>
-                <span>{t('resume_dl')}</span>
-              </a>
+            <p className="rs-lede" data-reveal>{t('rs_lede')}</p>
+            <div className="rs-sheet-wrap" data-reveal>
+              <Sheet label={t('rs_open')} />
+              <div className="rs-actions">
+                <a className="rs-btn is-primary" href={PDF} target="_blank" rel="noopener" draggable="false">
+                  {t('rs_open')}
+                  <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M3 11L11 3M11 3H5M11 3V9" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg>
+                </a>
+                <a className="rs-btn" href={PDF} download draggable="false">
+                  {t('rs_dl')}
+                  <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M7 2v8M3.5 6.5L7 10l3.5-3.5M2.5 12h9" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg>
+                </a>
+                <span className="rs-meta mono">PDF · A4 · {t('rs_page')}</span>
+              </div>
             </div>
           </div>
 
-          <div className="skills-grid">
-            <SkillCard featured>
-              <div className="skill-head">
-                <img src="https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Objects/Mobile%20Phone.png" alt="📱" />
-                <span>{t('res_core_tag')}</span>
-              </div>
-              <h3 className="skill-title">{t('res_core_title')}</h3>
-              <ul className="skill-list">
-                <li>Kotlin</li><li>Swift</li><li>Jetpack Compose</li><li>Android SDK</li>
-                <li>{t('res_core_kmp')}</li><li>{t('res_core_ios')}</li><li>SwiftUI (basic)</li>
-                <li>Clean Architecture</li><li>MVVM</li><li>Retrofit</li>
-                <li>Room</li><li>Flow / Coroutines</li>
-              </ul>
-            </SkillCard>
+          <div className="rs-right">
+            <div className="rs-block" data-reveal>
+              <h3 className="rs-h mono">{t('rs_tools')}</h3>
+              <dl className="rs-tools">
+                {tools.map(g => (
+                  <div key={g.label} className={g.dim ? 'is-dim' : undefined}>
+                    <dt>{g.label}</dt>
+                    <dd>{g.items.map((it, i) => <span key={it}>{it}{i < g.items.length - 1 && <i aria-hidden="true">, </i>}</span>)}</dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
 
-            <SkillCard>
-              <div className="skill-head">
-                <img src="https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Objects/Gear.png" alt="⚙️" />
-                <span>{t('res_auto_tag')}</span>
-              </div>
-              <h3 className="skill-title">{t('res_auto_title')}</h3>
-              <ul className="skill-list">
-                <li>GitLab CI/CD</li><li>Jenkins</li><li>Docker</li>
-                <li>Bash Scripting</li><li>Git Flow</li><li>Fastlane</li>
-              </ul>
-            </SkillCard>
+            <div className="rs-block" data-reveal>
+              <h3 className="rs-h mono">{t('rs_creds')}</h3>
+              <ol className="rs-creds">
+                {creds.map(c => (
+                  <li key={c.what}>
+                    <span className="rs-year mono">{c.y}</span>
+                    <span className="rs-what">{c.what}</span>
+                    <span className="rs-who">{c.who}</span>
+                  </li>
+                ))}
+              </ol>
+            </div>
 
-            <SkillCard>
-              <div className="skill-head">
-                <img src="https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Objects/Graduation%20Cap.png" alt="🎓" />
-                <span>{t('res_cert_tag')}</span>
-              </div>
-              <h3 className="skill-title">{t('res_cert_title')}</h3>
-              <ul className="skill-list">
-                <li>{t('res_cert_c1')}</li>
-                <li>{t('res_cert_aws')}</li>
-                <li>{t('res_cert_dam')}</li>
+            <div className="rs-block" data-reveal>
+              <h3 className="rs-h mono">{t('rs_langs')}</h3>
+              <ul className="rs-langs">
+                <li><strong>{t('rs_es')}</strong><span>{t('rs_es_l')}</span></li>
+                <li><strong>{t('rs_en')}</strong><span>{t('rs_en_l')}</span></li>
               </ul>
-            </SkillCard>
+            </div>
           </div>
         </div>
       </div>

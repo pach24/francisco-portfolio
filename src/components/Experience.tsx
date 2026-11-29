@@ -12,20 +12,27 @@ function Disclosure({ open, peek = 0, onPeek, children }: { open: boolean; peek?
   const ref = useRef<HTMLDivElement>(null);
   const mounted = useRef(false);
   const anim = useRef<Animation | null>(null);
+  // Preview = the first point in full plus the top of the second, never a line cut in half.
+  const peekOf = (el: HTMLElement) => {
+    if (!peek) return 0;
+    const items = el.querySelectorAll<HTMLElement>('li');
+    if (items.length < 2) return el.scrollHeight;
+    return Math.min(el.scrollHeight, items[1].offsetTop + 22);
+  };
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
     if (!mounted.current) {
       mounted.current = true;
-      el.style.height = open ? 'auto' : `${Math.min(peek, el.scrollHeight)}px`;
+      el.style.height = open ? 'auto' : `${peekOf(el)}px`;
       el.classList.toggle('is-open', open);
-      el.classList.toggle('is-short', el.scrollHeight <= peek + 4);
+      el.classList.toggle('is-short', peekOf(el) >= el.scrollHeight - 2);
       return;
     }
     const from = el.getBoundingClientRect().height; // current visual height, even mid-animation
     anim.current?.cancel();
     el.style.height = 'auto';
-    const to = open ? el.scrollHeight : Math.min(peek, el.scrollHeight);
+    const to = open ? el.scrollHeight : peekOf(el);
     el.style.height = `${to}px`;
     el.classList.toggle('is-open', open);
     if (prefersReducedMotion()) { el.style.height = open ? 'auto' : `${to}px`; return; }
@@ -191,7 +198,10 @@ function CvItem({ it }: { it: Item }) {
         </div>
         <p className="cv-line">{it.line}</p>
         {it.stack && <p className="cv-stack mono">{it.stack}</p>}
-        {has && (
+        {has && it.sub && (
+          <ul className="xc-points cv-sub-points">{it.points!.map((p, i) => <li key={i} dangerouslySetInnerHTML={{ __html: p }} />)}</ul>
+        )}
+        {has && !it.sub && (
           <>
             <Disclosure open={open} peek={74} onPeek={() => toggle(true)}>
               <ul className="xc-points">{it.points!.map((p, i) => <li key={i} dangerouslySetInnerHTML={{ __html: p }} />)}</ul>

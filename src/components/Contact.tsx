@@ -1,27 +1,43 @@
-import React, { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { useReveal } from '../hooks/useReveal';
 import { useGridEffect } from '../hooks/useGridEffect';
-import { useMagnetic } from '../hooks/useMagnetic';
+
+const EMAIL = 'franciscopachecojob@gmail.com';
+
+function useMalagaTime(lang: string) {
+  const fmt = () => new Intl.DateTimeFormat(lang === 'es' ? 'es-ES' : 'en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Madrid' }).format(new Date());
+  const [now, setNow] = useState(fmt);
+  useEffect(() => {
+    setNow(fmt());
+    const id = setInterval(() => setNow(fmt()), 20000);
+    return () => clearInterval(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lang]);
+  return now;
+}
 
 export default function Contact() {
-  const { t } = useApp();
+  const { t, lang } = useApp();
   const [copied, setCopied] = useState(false);
   const sectionRef = useRef<HTMLElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const revealRef = useReveal();
-  const emailRef = useMagnetic<HTMLAnchorElement>(0.35);
-  const gh = useMagnetic<HTMLAnchorElement>(0.35);
-  const li = useMagnetic<HTMLAnchorElement>(0.35);
-  const art = useMagnetic<HTMLAnchorElement>(0.35);
   useGridEffect(canvasRef, sectionRef);
+  const time = useMalagaTime(lang);
 
-  const handleCopy = (e: React.MouseEvent) => {
-    e.preventDefault();
-    navigator.clipboard?.writeText('franciscopachecojob@gmail.com');
+  const copy = () => {
+    navigator.clipboard?.writeText(EMAIL);
     setCopied(true);
-    setTimeout(() => setCopied(false), 1600);
+    setTimeout(() => setCopied(false), 1800);
   };
+
+  const links = [
+    { name: 'LinkedIn', handle: 'franciscopachecogomez', href: 'https://www.linkedin.com/in/franciscopachecogomez/' },
+    { name: 'GitHub', handle: 'pach24', href: 'https://github.com/pach24' },
+    { name: 'ArtStation', handle: 'franciscopacheco', href: 'https://www.artstation.com/franciscopacheco' },
+    { name: t('ct_cv'), handle: 'A4 · 1 page', href: '/docs/Resume_Francisco_Pacheco_Mobile_Developer.pdf' },
+  ];
 
   return (
     <section
@@ -37,48 +53,48 @@ export default function Contact() {
             <span className="section-tag mono">{t('s_contact_tag')}</span>
           </div>
 
-          <div className="contact-wrap">
-            <h2 className="mega-display" data-reveal>
-              <span className="mega-line">{t('contact_h1')}</span>
-              <span className="mega-line serif italic">{t('contact_h2')}</span>
-              <span className="mega-line">{t('contact_h3')}</span>
-            </h2>
+          <div className="ct">
+            <div className="ct-left">
+              <p className="ct-status mono" data-reveal><i aria-hidden="true" />{t('ct_open')}</p>
+              <h2 className="ct-h" data-reveal>{t('ct_h')}</h2>
+              <p className="ct-meta" data-reveal>
+                {t('ct_where')}<br />
+                <span>{t('ct_time').replace('{t}', time)} {t('ct_reply')}</span>
+              </p>
 
-            <a
-              className="email-cta"
-              ref={emailRef}
-              draggable="false"
-              href="mailto:franciscopachecojob@gmail.com"
-              onClick={handleCopy}
-            >
-              <span className="em-arrow">↗</span>
-              <span className="em-text">franciscopachecojob@gmail.com</span>
-              <span className="em-copy">{copied ? '✓ copied' : t('copy')}</span>
-            </a>
+              <div className="ct-mail" data-reveal>
+                <span className="ct-label mono">{t('ct_write')}</span>
+                <div className="ct-mail-row">
+                  <a className="ct-email" href={`mailto:${EMAIL}`}>{EMAIL}</a>
+                  <button type="button" className={`ct-copy${copied ? ' is-done' : ''}`} onClick={copy} aria-live="polite">
+                    <span className="ct-copy-a">{t('ct_copy')}</span>
+                    <span className="ct-copy-b">✓ {t('ct_copied')}</span>
+                  </button>
+                </div>
+              </div>
+            </div>
 
-            <div className="social-row">
-              <a className="social" ref={gh} href="https://github.com/pach24" target="_blank" rel="noopener" draggable="false">
-                <span className="mono">01</span><span>GitHub</span>
-                <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M3 9L9 3M9 3H4M9 3V8" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" /></svg>
-              </a>
-              <a className="social" ref={li} href="https://www.linkedin.com/in/franciscopachecogomez/" target="_blank" rel="noopener" draggable="false">
-                <span className="mono">02</span><span>LinkedIn</span>
-                <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M3 9L9 3H4M9 3V8" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" /></svg>
-              </a>
-              <a className="social" ref={art} href="https://www.artstation.com/franciscopacheco" target="_blank" rel="noopener" draggable="false">
-                <span className="mono">03</span><span>ArtStation</span>
-                <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M3 9L9 3H4M9 3V8" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" /></svg>
-              </a>
+            <div className="ct-right" data-reveal>
+              <span className="ct-label mono">{t('ct_elsewhere')}</span>
+              <ul className="ct-links">
+                {links.map(l => (
+                  <li key={l.name}>
+                    <a href={l.href} target="_blank" rel="noopener" draggable="false">
+                      <span className="ct-name">{l.name}</span>
+                      <span className="ct-handle mono">{l.handle}</span>
+                      <svg width="16" height="16" viewBox="0 0 18 18" fill="none" aria-hidden="true"><path d="M4 14L14 4M14 4H6.5M14 4v7.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
+                    </a>
+                  </li>
+                ))}
+              </ul>
             </div>
           </div>
         </div>
 
         <footer className="foot">
           <div className="foot-inner">
-            <span className="mono">© 2026 · FRANCISCO PACHECO · MÁLAGA</span>
-            <span className="mono">
-              <span className="dot-accent">v3.0</span> — MADE IN <span className="dot-accent"><b>MÁLAGA</b></span>
-            </span>
+            <span className="mono">© 2026 · Francisco Pacheco</span>
+            <span className="mono">{t('ct_made')}</span>
           </div>
         </footer>
       </div>

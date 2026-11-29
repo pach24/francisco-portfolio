@@ -1,102 +1,37 @@
-import { useRef, useEffect } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { useReveal } from '../hooks/useReveal';
 import { useGridEffect } from '../hooks/useGridEffect';
+import FleetDiagram from './FleetDiagram';
 
-interface Project {
-  title: string;
-  titleAccent?: string;
-  tagKey: string;
-  descKey: string;
-  linkKey: string;
-  stack: string[];
-  img: string;
-  link: string;
-}
+type Work = { title: string; year: string; kind: string; line: string; stack: string; img: string; href: string; external?: boolean };
 
-const PROJECTS: Project[] = [
-  {
-    title: 'Fleet Ops',
-    tagKey: 'proj6_tag', descKey: 'proj6_desc', linkKey: 'proj_link_live',
-    stack: ['PWA', 'Supabase', 'Vercel', 'Cloudflare R2'],
-    img: '/img/projects/fleet-ops-cover.webp',
-    link: '', // private codebase: shows an "in production" status instead of a button
-  },
-  {
-    title: 'Minerva',
-    tagKey: 'proj5_tag', descKey: 'proj5_desc', linkKey: 'proj_link_github',
-    stack: ['Python', 'FastAPI', 'scikit-learn', 'Kotlin', 'Compose'],
-    img: '/img/projects/minerva-cover.webp',
-    link: 'https://github.com/pach24/Minerva',
-  },
-  {
-    title: 'S&R',
-    tagKey: 'proj2_tag', descKey: 'proj2_desc', linkKey: 'proj_link_github',
-    stack: ['Kotlin', 'Compose', 'Firebase', 'MVVM'],
-    img: '/img/projects/s&r-cover.webp',
-    link: 'https://github.com/pach24/Schednd',
-  },
-  {
-    title: 'IberQube',
-    tagKey: 'proj1_tag', descKey: 'proj1_desc', linkKey: 'proj_link_github',
-    stack: ['Compose', 'Hilt', 'Clean Arch', 'Retrofit'],
-    img: '/img/projects/IB2026FranciscoPG-cover.webp',
-    link: 'https://github.com/pach24/IB2026FranciscoPG',
-  },
-  {
-    title: 'Flow Portfolio',
-    titleAccent: 'Portfolio',
-    tagKey: 'proj3_tag', descKey: 'proj3_desc', linkKey: 'proj_link_github',
-    stack: ['React', 'TypeScript', 'Vite', 'Tailwind'],
-    img: '/img/projects/portfolio-cover.webp',
-    link: 'https://github.com/pach24/francisco-portfolio',
-  },
-];
-
-function ProjectCard({ project, t }: { project: Project; t: (key: string) => string }) {
-  const cardRef = useRef<HTMLElement>(null);
-
-  useEffect(() => {
-    const card = cardRef.current;
-    if (!card) return;
-    const onMove = (e: MouseEvent) => {
-      const r = card.getBoundingClientRect();
-      card.style.setProperty('--mx', ((e.clientX - r.left) / r.width * 100) + '%');
-      card.style.setProperty('--my', ((e.clientY - r.top) / r.height * 100) + '%');
-    };
-    card.addEventListener('mousemove', onMove);
-    return () => card.removeEventListener('mousemove', onMove);
-  }, []);
-
-  const isExternal = project.link && project.link !== '#';
-
-  return (
-    <article className="proj-card" data-reveal ref={cardRef} style={{ cursor: 'pointer' }}>
-      <div className="proj-mock">
-        <img src={project.img} alt={project.title} loading="lazy" />
-      </div>
-      <div className="proj-meta">
-        <span className="proj-tag">{t(project.tagKey)}</span>
-        <h3 className="proj-title">
-          {project.titleAccent ? (
-            <>Flow <span className="dot-accent">Portfolio</span></>
-          ) : project.title}
-        </h3>
-        <p className="proj-desc">{t(project.descKey)}</p>
-        <div className="proj-stack">
-          {project.stack.map(s => <span key={s}>{s}</span>)}
-        </div>
-        {isExternal ? (
-          <a className="proj-link" href={project.link} target="_blank" rel="noopener">
-            {t(project.linkKey)}
-            <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M3 9L9 3M9 3H4M9 3V8" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" /></svg>
-          </a>
-        ) : (
-          <span className="proj-link proj-link-static"><span className="status-dot" aria-hidden="true" />{t(project.linkKey)}</span>
-        )}
-      </div>
-    </article>
-  );
+/** Floating preview that trails the pointer over the list (desktop only). */
+function useHoverPreview() {
+  const box = useRef<HTMLDivElement>(null);
+  const [img, setImg] = useState<string | null>(null);
+  const pos = useRef({ x: 0, y: 0, tx: 0, ty: 0, raf: 0 });
+  useEffect(() => () => cancelAnimationFrame(pos.current.raf), []);
+  const loop = () => {
+    const p = pos.current;
+    p.x += (p.tx - p.x) * 0.16;
+    p.y += (p.ty - p.y) * 0.16;
+    const vx = Math.max(-14, Math.min(14, (p.tx - p.x) * 0.12));
+    if (box.current) box.current.style.transform = `translate3d(${p.x}px, ${p.y}px, 0) rotate(${vx}deg)`;
+    p.raf = Math.abs(p.tx - p.x) + Math.abs(p.ty - p.y) > 0.3 ? requestAnimationFrame(loop) : 0;
+  };
+  const move = (e: React.MouseEvent) => {
+    const p = pos.current;
+    const host = (e.currentTarget as HTMLElement).getBoundingClientRect();
+    p.tx = e.clientX - host.left; p.ty = e.clientY - host.top;
+    if (!p.raf) p.raf = requestAnimationFrame(loop);
+  };
+  const enter = (src: string, e: React.MouseEvent) => {
+    const p = pos.current;
+    if (!img) { const host = (e.currentTarget.closest('.pw-list') as HTMLElement).getBoundingClientRect(); p.x = p.tx = e.clientX - host.left; p.y = p.ty = e.clientY - host.top; }
+    setImg(src);
+  };
+  return { box, img, move, enter, leave: () => setImg(null) };
 }
 
 export default function Projects() {
@@ -105,6 +40,15 @@ export default function Projects() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const revealRef = useReveal();
   useGridEffect(canvasRef, sectionRef);
+  const preview = useHoverPreview();
+
+  const rest: Work[] = [
+    { title: 'Minerva', year: '2025', kind: 'ML · Android', line: t('pw_minerva'), stack: 'Python · FastAPI · scikit-learn · Kotlin · Compose', img: '/img/projects/minerva-cover.webp', href: 'https://github.com/pach24/Minerva', external: true },
+    { title: 'S&R', year: '2025', kind: 'Android', line: t('pw_sr'), stack: 'Kotlin · Compose · Firebase · MVVM', img: '/img/projects/s&r-cover.webp', href: 'https://github.com/pach24/Schednd', external: true },
+    { title: 'IberQube', year: '2026', kind: 'Android', line: t('pw_iber'), stack: 'Compose · Hilt · Clean Architecture · Retrofit', img: '/img/projects/IB2026FranciscoPG-cover.webp', href: 'https://github.com/pach24/IB2026FranciscoPG', external: true },
+    { title: 'Flow Portfolio', year: '2026', kind: 'Web', line: t('pw_folio'), stack: 'React · TypeScript · Vite · Tailwind', img: '/img/projects/portfolio-cover.webp', href: 'https://github.com/pach24/francisco-portfolio', external: true },
+    { title: t('pw_art_t'), year: '2019 — 2024', kind: '3D', line: t('pw_art'), stack: 'ZBrush · Blender · Substance · Unreal', img: '/img/art/submarine-corridor/cover.webp', href: '#/art' },
+  ];
 
   return (
     <section
@@ -119,33 +63,56 @@ export default function Projects() {
           <span className="section-num mono">03</span>
           <span className="section-tag mono">{t('s_proj_tag')}</span>
         </div>
-        <div className="projects-head">
-          <h2 className="h-display" data-reveal>
-            <span>{t('proj_h1')} </span>
-            <span className="serif italic">{t('proj_h2')} </span>
-            <span>{t('proj_h3')}</span>
-          </h2>
-          <p className="lede-sm" data-reveal>{t('proj_lede')}</p>
-        </div>
-      </div>
+        <h2 className="h-display" data-reveal>
+          <span>{t('proj_h1')} </span>
+          <span className="serif italic">{t('proj_h2')} </span>
+          <span>{t('proj_h3')}</span>
+        </h2>
 
-      <div className="section-inner">
-        <div className="project-grid" id="project-scroller">
-          {PROJECTS.map((p, i) => (
-            <ProjectCard key={i} project={p} t={t} />
-          ))}
-        </div>
-        <a className="art-teaser" href="#/art" draggable="false">
-          <div>
-            <span className="mono">{t('art_teaser_tag')}</span>
-            <h3>{t('art_teaser_h')}</h3>
-            <p>{t('art_teaser_p')}</p>
+        {/* Featured: the one in production */}
+        <article className="pw-feat" data-reveal>
+          <div className="pw-feat-img is-diagram"><FleetDiagram /></div>
+          <div className="pw-feat-body">
+            <p className="pw-live mono"><i aria-hidden="true" />{t('pw_feat')} · 2026</p>
+            <h3>Fleet Ops</h3>
+            <p className="pw-feat-line">{t('pw_fleet')}</p>
+            <p className="pw-stack mono">Supabase · Cloudflare R2 · Vercel · PWA</p>
+            <p className="pw-note">{t('pw_private')}</p>
           </div>
-          <span className="art-teaser-cta">
-            {t('art_teaser_cta')}
-            <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M3 9L9 3M9 3H4M9 3V8" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" /></svg>
-          </span>
-        </a>
+        </article>
+
+        <h3 className="pw-more mono" data-reveal>{t('pw_more')}</h3>
+        <div className="pw-list" onMouseMove={preview.move} onMouseLeave={preview.leave}>
+          <div ref={preview.box} className={`pw-float${preview.img ? ' is-on' : ''}`} aria-hidden="true">
+            {rest.map(w => <img key={w.img} src={w.img} alt="" className={preview.img === w.img ? 'is-active' : undefined} loading="lazy" />)}
+          </div>
+          <ol>
+            {rest.map((w, i) => (
+              <li key={w.title} data-reveal>
+                <a
+                  className="pw-row"
+                  href={w.href}
+                  target={w.external ? '_blank' : undefined}
+                  rel={w.external ? 'noopener' : undefined}
+                  draggable="false"
+                  onMouseEnter={e => preview.enter(w.img, e)}
+                >
+                  <span className="pw-num mono">{String(i + 2).padStart(2, '0')}</span>
+                  <span className="pw-thumb" aria-hidden="true"><img src={w.img} alt="" loading="lazy" /></span>
+                  <span className="pw-main">
+                    <span className="pw-title">{w.title}</span>
+                    <span className="pw-line">{w.line}</span>
+                    <span className="pw-stack mono">{w.stack}</span>
+                  </span>
+                  <span className="pw-side mono">{w.kind}<br />{w.year}</span>
+                  <span className="pw-arrow" aria-hidden="true">
+                    <svg width="18" height="18" viewBox="0 0 18 18" fill="none"><path d="M4 14L14 4M14 4H6.5M14 4v7.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
+                  </span>
+                </a>
+              </li>
+            ))}
+          </ol>
+        </div>
       </div>
     </section>
   );
