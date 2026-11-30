@@ -1,4 +1,4 @@
-import { useEffect, useRef, type CSSProperties } from 'react';
+import { useEffect, useLayoutEffect, useRef, type CSSProperties } from 'react';
 import { useApp } from '../context/AppContext';
 import { useReveal } from '../hooks/useReveal';
 import { useGridEffect } from '../hooks/useGridEffect';
@@ -226,7 +226,8 @@ export default function WorkPage({ route }: { route: string }) {
   const slug = route.replace(/^#\/work\/?/, '');
   const project = WORK.find(p => p.slug === slug);
 
-  useEffect(() => { window.scrollTo(0, 0); }, [route]);
+  // A new page, not a section further down: jump to the top before paint, no smooth scroll.
+  useLayoutEffect(() => { window.scrollTo({ top: 0, behavior: 'instant' }); }, [route]);
   useEffect(() => { WORK.forEach(w => { new Image().src = w.cover; }); }, []);
 
   const bgRef = useRef<HTMLDivElement>(null);
@@ -237,7 +238,7 @@ export default function WorkPage({ route }: { route: string }) {
     <div className="art-page">
       <div className="art-bg" ref={bgRef} aria-hidden="true"><canvas ref={canvasRef} /></div>
       <ArtHeader section="Work" home="#projects" />
-      <main>
+      <main key={route} className="page-in">
         {project ? <CaseStudy key={project.slug} p={project} /> : <p className="art-empty">{WORK_LABELS[lang].notfound}</p>}
       </main>
       <footer className="art-foot mono">© 2026 · Francisco Pacheco · Málaga</footer>

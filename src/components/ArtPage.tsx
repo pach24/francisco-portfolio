@@ -451,7 +451,8 @@ export default function ArtPage({ route }: { route: string }) {
   const slug = route.replace(/^#\/art\/?/, '');
   const project = ART_PROJECTS.find(p => p.slug === slug);
 
-  useEffect(() => { window.scrollTo(0, 0); }, [route]);
+  // A new page, not a section further down: jump to the top before paint, no smooth scroll.
+  useLayoutEffect(() => { window.scrollTo({ top: 0, behavior: 'instant' }); }, [route]);
 
   const bgRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -461,7 +462,7 @@ export default function ArtPage({ route }: { route: string }) {
     <div className="art-page">
       <div className="art-bg" ref={bgRef} aria-hidden="true"><canvas ref={canvasRef} /></div>
       <ArtHeader />
-      <main>
+      <main key={route} className="page-in">
         {slug && project ? <Project key={project.slug} project={project} /> : <Gallery />}
         {slug && !project && <p className="art-empty">{t('art_notfound')}</p>}
       </main>

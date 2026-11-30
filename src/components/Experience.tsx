@@ -214,11 +214,12 @@ function CvItem({ it }: { it: Item }) {
   );
 }
 
-function Group({ label, items }: { label: string; items: Item[] }) {
+function Group({ label, items, footer }: { label: string; items: Item[]; footer?: React.ReactNode }) {
   return (
     <section className="cv-group">
       <h3 className="cv-group-h mono"><span>{label}</span></h3>
       <ol className="cv-list">{items.map((it, i) => <CvItem key={i} it={it} />)}</ol>
+      {footer}
     </section>
   );
 }
@@ -266,7 +267,12 @@ export default function Experience() {
             <div className="cv-rail"><span className="xt-dot cv-switch-dot" /></div>
             <div data-reveal><p className="cv-switch-h">{t('cv_switch')}</p><p className="cv-switch-sub">{t('cv_switch_sub')}</p></div>
           </div>
-          <Group label={t('cv_art')} items={art} />
+          <Group label={t('cv_art')} items={art} footer={
+            <div className="cv-art-row"><a className="cv-art-link" href="#/art" draggable="false" data-reveal>
+              <span>{t('cv_art_link')}</span>
+              <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M3 11L11 3M11 3H5M11 3V9" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg>
+            </a></div>
+          } />
           <Group label={t('exp_edu_h').replace('// ', '')} items={edu} />
         </Timeline>
       </div>

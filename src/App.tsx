@@ -31,7 +31,7 @@ export default function App() {
   useEffect(() => {
     if (isArt || isWork || !hash || hash.startsWith('#/')) return;
     const el = document.getElementById(hash.slice(1));
-    if (el) requestAnimationFrame(() => el.scrollIntoView());
+    if (el) requestAnimationFrame(() => el.scrollIntoView({ behavior: 'instant' }));
   }, [isArt, isWork]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Once the home page has settled, fetch the gallery covers so "Arte" opens instantly.
