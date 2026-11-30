@@ -38,12 +38,11 @@ export default function Projects() {
   const revealRef = useReveal();
   const preview = useHoverPreview();
 
+  // The three case studies under Fleet Ops, best Android work first.
   const rest: Work[] = [
-    { title: 'Minerva', year: '2025', kind: 'ML · Android', line: t('pw_minerva'), stack: 'Python · FastAPI · scikit-learn · Kotlin · Compose', img: '/img/projects/minerva-cover.webp', href: 'https://github.com/pach24/Minerva', external: true },
-    { title: 'S&R', year: '2025', kind: 'Android', line: t('pw_sr'), stack: 'Kotlin · Compose · Firebase · MVVM', img: '/img/projects/s&r-cover.webp', href: 'https://github.com/pach24/Schednd', external: true },
-    { title: 'IberQube', year: '2026', kind: 'Android', line: t('pw_iber'), stack: 'Compose · Hilt · Clean Architecture · Retrofit', img: '/img/projects/IB2026FranciscoPG-cover.webp', href: 'https://github.com/pach24/IB2026FranciscoPG', external: true },
-    { title: 'Flow Portfolio', year: '2026', kind: 'Web', line: t('pw_folio'), stack: 'React · TypeScript · Vite · Tailwind', img: '/img/projects/portfolio-cover.webp', href: 'https://github.com/pach24/francisco-portfolio', external: true },
-    { title: t('pw_art_t'), year: '2019 — 2024', kind: '3D', line: t('pw_art'), stack: 'ZBrush · Blender · Substance · Unreal', img: '/img/art/submarine-corridor/cover.webp', href: '#/art' },
+    { title: 'Schedy', year: '2025', kind: 'Android', line: t('pw_sr'), stack: 'Kotlin · Compose · Firebase · MVVM', img: '/img/projects/s&r-cover.webp', href: '#/work/schedy' },
+    { title: 'Minerva', year: '2025', kind: 'ML · Android', line: t('pw_minerva'), stack: 'Python · FastAPI · scikit-learn · Kotlin · Compose', img: '/img/projects/minerva-cover.webp', href: '#/work/minerva' },
+    { title: 'Recon Engine', year: '2026', kind: 'Backend · Java', line: t('pw_recon'), stack: 'Java · Spring Boot · Kafka · PostgreSQL · Oracle · Docker', img: '/img/projects/recon-cover.webp', href: '#/work/recon-engine' },
   ];
 
   return (
@@ -106,6 +105,21 @@ export default function Projects() {
               </li>
             ))}
           </ol>
+        </div>
+
+        {/* Complementary work: present, but not competing with the case studies above */}
+        <div className="pw-also" data-reveal>
+          <span className="pw-also-label mono">{t('pw_also')}</span>
+          <a className="pw-also-item" href="#/work/iberqube" draggable="false">
+            <strong>IberQube</strong>
+            <span>{t('pw_iber')}</span>
+            <em className="mono">Android · 2026 →</em>
+          </a>
+          <a className="pw-also-item" href="https://github.com/pach24/blender-pie-favorites" target="_blank" rel="noopener" draggable="false">
+            <strong>{t('pw_oss_t')}</strong>
+            <span>{t('pw_oss')}</span>
+            <em className="mono">Blender Pie Favorites ↗</em>
+          </a>
         </div>
       </div>
     </section>

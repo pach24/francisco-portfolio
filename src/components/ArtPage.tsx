@@ -320,7 +320,8 @@ function JustifiedStack({ project, onOpen, thumbs }: {
 
 /* ------------------------------------------------------------------ */
 
-function ArtHeader() {
+/** Sticky header shared by the art and case-study pages. */
+export function ArtHeader({ section = 'Art', home = '#/art' }: { section?: string; home?: string }) {
   const { lang, toggleLang, t } = useApp();
   return (
     <header className="art-head">
@@ -328,9 +329,9 @@ function ArtHeader() {
         <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M11 7H3M3 7l4-4M3 7l4 4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg>
         <span>{t('art_back')}</span>
       </a>
-      <a className="art-brand" href="#/art" draggable="false">
+      <a className="art-brand" href={home} draggable="false">
         <img src="/img/logo/fp.png" alt="FP" />
-        <span>Francisco Pacheco <em className="mono">/ Art</em></span>
+        <span>Francisco Pacheco <em className="mono">/ {section}</em></span>
       </a>
       <button className="lang" aria-label="Toggle language" onClick={toggleLang}>
         <span data-active={lang === 'en' ? 'true' : 'false'}>EN</span>

@@ -9,6 +9,7 @@ import Resume from './components/Resume';
 import Contact from './components/Contact';
 import TweaksPanel from './components/TweaksPanel';
 import ArtPage from './components/ArtPage';
+import WorkPage from './components/WorkPage';
 import { warmCovers } from './artPreload';
 
 function useHash() {
@@ -24,13 +25,14 @@ function useHash() {
 export default function App() {
   const hash = useHash();
   const isArt = hash.startsWith('#/art');
+  const isWork = hash.startsWith('#/work');
 
   // When coming back from the art pages, jump to the section the link points to.
   useEffect(() => {
-    if (isArt || !hash || hash.startsWith('#/')) return;
+    if (isArt || isWork || !hash || hash.startsWith('#/')) return;
     const el = document.getElementById(hash.slice(1));
     if (el) requestAnimationFrame(() => el.scrollIntoView());
-  }, [isArt]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [isArt, isWork]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Once the home page has settled, fetch the gallery covers so "Arte" opens instantly.
   useEffect(() => {
@@ -42,6 +44,8 @@ export default function App() {
     <AppProvider>
       {isArt ? (
         <ArtPage route={hash} />
+      ) : isWork ? (
+        <WorkPage route={hash} />
       ) : (
         <>
           <Nav />
