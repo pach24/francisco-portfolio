@@ -5,8 +5,17 @@ import { useGridEffect } from '../hooks/useGridEffect';
 import { useApp } from '../context/AppContext';
 import { ART_PROJECTS, type ArtImage, type ArtProject } from '../data/art';
 import { OPEN_SPRING, CLOSE_SPRING, SWAP_SPRING, IOS_EASE, prefersReducedMotion } from '../motion';
+import { ART_BLUR } from '../data/art-blur';
+import { sized, thumbSrc, warm, warmGallery, warmProject } from '../artPreload';
 
-const smallSrc = (im: ArtImage) => (im.w > 1280 ? im.src.replace('.webp', '-sm.webp') : im.src);
+const smallSrc = (im: ArtImage) => sized(im.src, im.w, 'sm');
+const blurOf = (src: string): CSSProperties | undefined => (ART_BLUR[src] ? { backgroundImage: `url("${ART_BLUR[src]}")` } : undefined);
+/** Fades a picture in over its blurred preview once it has decoded. */
+const markLoaded = (img: HTMLImageElement | null) => {
+  if (!img) return;
+  if (img.complete && img.naturalWidth) img.classList.add('is-loaded');
+  else img.addEventListener('load', () => img.classList.add('is-loaded'), { once: true });
+};
 
 /* ------------------------------------------------------------------ *
  * Image viewer: the picture lifts out of its tile with a spring,
@@ -287,12 +296,13 @@ function JustifiedStack({ project, onOpen, thumbs }: {
                     onClick={() => onOpen(tile.still)}
                     aria-label={`${im[lang]} — ${t('art_zoom')}`}
                   >
+                    <span className="art-blur" style={blurOf(im.src)} aria-hidden="true" />
                     <img
-                      src={smallSrc(im)}
-                      srcSet={im.w > 1280 ? `${smallSrc(im)} 1280w, ${im.src} ${im.w}w` : undefined}
-                      sizes="(max-width: 640px) 100vw, 45vw"
+                      ref={markLoaded}
+                      src={thumbSrc(im)}
                       alt={im[lang]}
-                      loading={r < 2 ? 'eager' : 'lazy'}
+                      loading={r < 3 ? 'eager' : 'lazy'}
+                      fetchPriority={r === 0 ? 'high' : undefined}
                       decoding="async"
                       draggable={false}
                     />
@@ -334,6 +344,7 @@ function ArtHeader() {
 function Gallery() {
   const { lang, t } = useApp();
   const reveal = useReveal<HTMLDivElement>();
+  useEffect(() => { warmGallery(); }, []);
   return (
     <div ref={reveal}>
       <section className="art-intro">
@@ -346,9 +357,20 @@ function Gallery() {
       </section>
       <section className="art-grid">
         {ART_PROJECTS.map((p, i) => (
-          <a key={p.slug} className="art-card" href={`#/art/${p.slug}`} draggable="false" data-reveal style={{ '--i': i % 3 } as CSSProperties}>
+          <a key={p.slug} className="art-card" href={`#/art/${p.slug}`} draggable="false" data-reveal style={{ '--i': i % 3 } as CSSProperties}
+            onPointerEnter={() => warmProject(p.slug, true)} onFocus={() => warmProject(p.slug, true)} onPointerDown={() => warmProject(p.slug, true)}>
             <div className="art-card-img">
-              <img src={p.cover} alt={p.title} loading={i < 3 ? 'eager' : 'lazy'} decoding="async" />
+              <span className="art-blur" style={blurOf(p.cover)} aria-hidden="true" />
+              <img
+                ref={markLoaded}
+                src={sized(p.cover, 1280, 'xs')}
+                srcSet={`${sized(p.cover, 1280, 'xs')} 640w, ${p.cover} 1280w`}
+                sizes="(max-width: 640px) 100vw, (max-width: 1100px) 50vw, 30vw"
+                alt={p.title}
+                loading="eager"
+                fetchPriority={i < 3 ? 'high' : undefined}
+                decoding="async"
+              />
               <span className="art-card-view mono">{t('art_view')} →</span>
             </div>
             <div className="art-card-meta">
@@ -372,6 +394,8 @@ function Project({ project }: { project: ArtProject }) {
   const thumbs = useRef<(HTMLElement | null)[]>([]);
   const reveal = useReveal<HTMLDivElement>();
   const next = ART_PROJECTS[(ART_PROJECTS.findIndex(p => p.slug === project.slug) + 1) % ART_PROJECTS.length];
+  // Once this project is on screen, quietly fetch the rest of it and the next one.
+  useEffect(() => { warmGallery(); warm(project.images.map(thumbSrc)); if (next) warmProject(next.slug); }, [project, next]);
 
   return (
     <div ref={reveal}>
@@ -403,7 +427,7 @@ function Project({ project }: { project: ArtProject }) {
       {next && next.slug !== project.slug && (
         <section className="art-next-wrap">
           <a className="art-next" href={`#/art/${next.slug}`} draggable="false" data-reveal>
-            <div className="art-next-img"><img src={next.cover} alt="" loading="lazy" decoding="async" /></div>
+            <div className="art-next-img"><img src={sized(next.cover, 1280, 'xs')} srcSet={`${sized(next.cover, 1280, 'xs')} 640w, ${next.cover} 1280w`} sizes="(max-width: 640px) 100vw, 40vw" alt="" loading="lazy" decoding="async" /></div>
             <div className="art-next-text">
               <span className="mono">{t('art_next')}</span>
               <strong>{next.title}</strong>

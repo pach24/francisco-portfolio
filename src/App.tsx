@@ -9,6 +9,7 @@ import Resume from './components/Resume';
 import Contact from './components/Contact';
 import TweaksPanel from './components/TweaksPanel';
 import ArtPage from './components/ArtPage';
+import { warmCovers } from './artPreload';
 
 function useHash() {
   const [hash, setHash] = useState(() => window.location.hash);
@@ -30,6 +31,12 @@ export default function App() {
     const el = document.getElementById(hash.slice(1));
     if (el) requestAnimationFrame(() => el.scrollIntoView());
   }, [isArt]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Once the home page has settled, fetch the gallery covers so "Arte" opens instantly.
+  useEffect(() => {
+    const t = window.setTimeout(warmCovers, 2500);
+    return () => window.clearTimeout(t);
+  }, []);
 
   return (
     <AppProvider>

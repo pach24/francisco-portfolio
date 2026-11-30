@@ -1785,3 +1785,10 @@ html.perf-lite .xt-fill, html.perf-lite .xt-head { box-shadow: none; }
 .ab .h-display { max-width: none; font-size: clamp(40px, 5vw, 74px); text-wrap: balance; }
 .ab-l1 { white-space: nowrap; }
 @media (min-width: 901px) { .ab-l1::after { content: '\A'; white-space: pre; } }
+
+/* Art images: a blurred preview sits under each picture, which fades in once decoded */
+.art-card-img, .art-tile-btn { background: #0d0f13; }
+.art-blur { position: absolute; inset: 0; background-size: cover; background-position: center; filter: blur(14px); transform: scale(1.12); pointer-events: none; }
+.art-card-img > img, .art-tile-btn > img { position: relative; opacity: 0; transition: opacity .45s cubic-bezier(0.32, 0.72, 0, 1), transform 1.2s var(--ease-out-quint, cubic-bezier(.22,1,.36,1)), filter .6s ease; }
+.art-card-img > img.is-loaded, .art-tile-btn > img.is-loaded { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .art-card-img > img, .art-tile-btn > img { transition: none; } }
