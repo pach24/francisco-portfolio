@@ -152,6 +152,8 @@ type Item = {
   points?: string[];
   current?: boolean;
   sub?: boolean;
+  /** A sub-entry whose points fold behind "Read more", like a main entry. */
+  fold?: boolean;
 };
 
 /** Smooth scroll on the same curve as the disclosure, so both move as one. */
@@ -198,10 +200,10 @@ function CvItem({ it }: { it: Item }) {
         </div>
         <p className="cv-line">{it.line}</p>
         {it.stack && <p className="cv-stack mono">{it.stack}</p>}
-        {has && it.sub && (
+        {has && it.sub && !it.fold && (
           <ul className="xc-points cv-sub-points">{it.points!.map((p, i) => <li key={i} dangerouslySetInnerHTML={{ __html: p }} />)}</ul>
         )}
-        {has && !it.sub && (
+        {has && (!it.sub || it.fold) && (
           <>
             <Disclosure open={open} peek={74} onPeek={() => toggle(true)}>
               <ul className="xc-points">{it.points!.map((p, i) => <li key={i} dangerouslySetInnerHTML={{ __html: p }} />)}</ul>
@@ -237,14 +239,14 @@ export default function Experience() {
     { date: '2025', sub: true, role: t('exp1_intern_role'), org: 'Viewnext', logo: '/img/logo/viewnext.png', line: t('cv_i_line'), stack: 'Git · Agile · MVVM · REST', points: [t('exp1_intern_p1'), t('exp1_intern_p2'), t('exp1_intern_p3')] },
   ];
   const art: Item[] = [
-    { date: '2024', role: t('xn_role'), org: 'Nfinite', place: 'Remote', mono: 'NF', line: t('cv_n_line'), stack: '3ds Max · UVs · Materials', points: [t('xn_p1'), t('xn_p2'), t('xn_p3')] },
-    { date: '2022 — 2023', role: t('xm_role'), org: 'Mindiff Technologies', place: 'Málaga', mono: 'MT', line: t('cv_md_line'), stack: 'ZBrush · Blender · Substance Painter', points: [t('xm_p1'), t('xm_p2'), t('xm_p3')] },
-    { date: '2019 — 2021', role: t('xc_role'), org: 'Chaotic Lab', place: 'Málaga', mono: 'CL', line: t('cv_c_line'), stack: 'ZBrush · Blender · Unity', points: [t('xc_p1'), t('xc_p2'), t('xc_p3')] },
+    { date: '2024', role: t('xn_role'), org: 'Nfinite', place: 'Remote', logo: '/img/logo/nfinite.webp', line: t('cv_n_line'), stack: '3ds Max · UVs · Materials', points: [t('xn_p1'), t('xn_p2'), t('xn_p3')] },
+    { date: '2022 — 2023', role: t('xm_role'), org: 'Mindiff Technologies', place: 'Málaga', logo: '/img/logo/mindiff.webp', line: t('cv_md_line'), stack: 'ZBrush · Blender · Substance Painter', points: [t('xm_p1'), t('xm_p2'), t('xm_p3')] },
+    { date: '2019 — 2021', role: t('xc_role'), org: 'Chaotic Lab', place: 'Málaga', logo: '/img/logo/chaotic-lab.webp', line: t('cv_c_line'), stack: 'ZBrush · Blender · Unity', points: [t('xc_p1'), t('xc_p2'), t('xc_p3')] },
   ];
   const edu: Item[] = [
-    { date: '2024 — 2026', role: t('edu1_role'), org: t('edu1_school'), mono: 'DAM', line: t('cv_dam_line'), points: [t('edu1_p1'), t('edu1_p2')] },
-    { date: '2025', sub: true, role: t('exp2_role'), org: t('exp2_tag'), mono: 'CI', line: t('cv_devops_line'), stack: 'Jenkins · Docker · Linux · Bash', points: [t('exp2_p1'), t('exp2_p2'), t('exp2_p3'), t('exp2_p4')] },
-    { date: '2019 — 2020', role: t('edu2_role'), org: 'EVAD', place: 'Málaga', mono: 'EV', line: t('cv_evad_line') },
+    { date: '2024 — 2026', role: t('edu1_role'), org: t('edu1_school'), logo: '/img/logo/ies-los-montecillos.webp', line: t('cv_dam_line'), points: [t('edu1_p1'), t('edu1_p2')] },
+    { date: '2025', sub: true, fold: true, role: t('exp2_role'), org: t('exp2_tag'), logo: '/img/logo/ies-los-montecillos.webp', line: t('cv_devops_line'), stack: 'Jenkins · Docker · Linux · Bash', points: [t('exp2_p1'), t('exp2_p2'), t('exp2_p3'), t('exp2_p4')] },
+    { date: '2019 — 2020', role: t('edu2_role'), org: 'EVAD', place: 'Málaga', logo: '/img/logo/evad.webp', line: t('cv_evad_line') },
   ];
 
   return (
