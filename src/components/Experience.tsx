@@ -234,9 +234,8 @@ export default function Experience() {
   const code: Item[] = [
     { date: `2026 — ${now}`, current: true, role: t('exp0_role'), org: 'Marbella Rent a Bike', place: 'Marbella', logo: '/img/logo/marbella-rent-a-bike.png',
       line: t('cv_m_line'), stack: 'Supabase · Cloudflare R2 · Vercel · CSV', points: [t('exp0_p1'), t('exp0_p2'), t('exp0_p3'), t('exp0_p4'), t('exp0_p5')] },
-    { date: 'Jan — May 2026'.replace('Jan', lang === 'es' ? 'Ene' : 'Jan').replace('May', lang === 'es' ? 'May' : 'May'), role: t('exp1_role'), org: 'Viewnext · IBM Group', place: 'Málaga', logo: '/img/logo/viewnext.png',
+    { date: '2025 — 2026', role: t('exp1_role'), org: 'Viewnext · IBM Group', place: 'Málaga', logo: '/img/logo/viewnext.png',
       line: t('cv_v_line'), stack: 'Kotlin · Compose · Clean Architecture · Firebase · MockK · Turbine', points: [t('exp1_p2'), t('exp1_p3'), t('exp1_p5'), t('exp1_p6')] },
-    { date: '2025', sub: true, role: t('exp1_intern_role'), org: 'Viewnext', logo: '/img/logo/viewnext.png', line: t('cv_i_line'), stack: 'Git · Agile · MVVM · REST', points: [t('exp1_intern_p1'), t('exp1_intern_p2'), t('exp1_intern_p3')] },
   ];
   const art: Item[] = [
     { date: '2024', role: t('xn_role'), org: 'Nfinite', place: 'Remote', logo: '/img/logo/nfinite.webp', line: t('cv_n_line'), stack: '3ds Max · UVs · Materials', points: [t('xn_p1'), t('xn_p2'), t('xn_p3')] },
