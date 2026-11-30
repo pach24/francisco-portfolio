@@ -1950,3 +1950,62 @@ html.perf-lite .xt-fill, html.perf-lite .xt-head { box-shadow: none; }
 .page-in { animation: page-in .55s cubic-bezier(0.32, 0.72, 0, 1) both; }
 @keyframes page-in { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .page-in { animation: none; } }
+
+/* ===== CONTACT FORM (iOS-style grouped card) ===== */
+.cf { margin-top: 44px; max-width: 540px; }
+.cf .ct-label { margin-bottom: 14px; }
+.cf-group {
+  border-radius: 18px; overflow: hidden;
+  background: rgba(255,255,255,0.045);
+  box-shadow: inset 0 0 0 0.5px rgba(255,255,255,0.12), 0 20px 50px -30px rgba(0,0,0,0.8);
+  backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+}
+.cf-field { position: relative; display: block; transition: background-color .25s ease; }
+.cf-field + .cf-field::before { content: ""; position: absolute; top: 0; left: 18px; right: 0; height: 0.5px; background: rgba(255,255,255,0.14); }
+.cf-field:focus-within { background: rgba(255,255,255,0.04); }
+.cf-field input, .cf-field textarea {
+  display: block; width: 100%; padding: 26px 18px 11px; border: 0; background: none; outline: none;
+  color: var(--fg); caret-color: var(--accent); font: 400 17px/1.45 var(--font-sans); letter-spacing: -0.01em; resize: none;
+}
+.cf-field textarea { min-height: 132px; }
+.cf-field span {
+  position: absolute; left: 18px; top: 18px; font-size: 17px; letter-spacing: -0.01em; color: rgba(235,235,245,0.38); pointer-events: none;
+  transform-origin: left top; transition: transform .35s cubic-bezier(0.32, 0.72, 0, 1), color .25s ease;
+}
+.cf-field input:focus + span, .cf-field textarea:focus + span,
+.cf-field input:not(:placeholder-shown) + span, .cf-field textarea:not(:placeholder-shown) + span { transform: translateY(-10px) scale(.7); color: rgba(235,235,245,0.5); }
+.cf-field input:-webkit-autofill { -webkit-text-fill-color: var(--fg); transition: background-color 9999s; }
+.cf-hp { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+
+.cf-foot { display: flex; align-items: center; flex-wrap: wrap; gap: 12px 18px; margin-top: 18px; }
+.cf-send {
+  position: relative; display: inline-flex; align-items: center; justify-content: center; min-width: 132px; height: 50px; padding: 0 28px;
+  border: 0; border-radius: 999px; background: #f5f5f7; color: #0a0a0b; font: 600 16px/1 var(--font-sans); letter-spacing: -0.01em; cursor: pointer;
+  transition: transform .3s cubic-bezier(0.32, 0.72, 0, 1), background-color .25s ease, opacity .2s ease;
+}
+.cf-send:hover { background: #fff; }
+.cf-send:active { transform: scale(.96); }
+.cf-send-label { transition: opacity .2s ease; }
+.cf-spin { position: absolute; width: 18px; height: 18px; border-radius: 50%; border: 2px solid rgba(0,0,0,0.15); border-top-color: #0a0a0b; opacity: 0; animation: cf-spin .8s linear infinite; transition: opacity .2s ease; }
+.cf-send.is-sending { cursor: progress; }
+.cf-send.is-sending .cf-send-label { opacity: 0; }
+.cf-send.is-sending .cf-spin { opacity: 1; }
+@keyframes cf-spin { to { transform: rotate(360deg); } }
+.cf-note { font-size: 13px; color: var(--muted-2, #6f7480); }
+.cf-error { margin: 14px 0 0; font-size: 14px; color: #ff6961; }
+
+/* Sent: the card settles into a confirmation, the tick draws itself */
+.cf-done {
+  display: flex; flex-direction: column; align-items: center; text-align: center; gap: 0; padding: 40px 28px 30px;
+  border-radius: 18px; background: rgba(255,255,255,0.045); box-shadow: inset 0 0 0 0.5px rgba(255,255,255,0.12);
+  animation: cf-pop .7s cubic-bezier(0.32, 0.72, 0, 1) both;
+}
+.cf-check circle { fill: #30d158; transform-origin: 28px 28px; animation: cf-scale .6s cubic-bezier(.34,1.56,.64,1) both; }
+.cf-check path { fill: none; stroke: #fff; stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 34; stroke-dashoffset: 34; animation: cf-draw .45s .3s cubic-bezier(0.32, 0.72, 0, 1) forwards; }
+.cf-done-h { margin: 18px 0 0; font-size: 22px; font-weight: 600; letter-spacing: -0.025em; color: var(--fg); }
+.cf-done-s { margin: 6px 0 0; font-size: 15px; color: var(--muted); }
+.cf-again { margin-top: 18px; padding: 0; border: 0; background: none; color: var(--accent); font-size: 15px; cursor: pointer; }
+@keyframes cf-pop { from { opacity: 0; transform: scale(.97); } to { opacity: 1; transform: none; } }
+@keyframes cf-scale { from { transform: scale(0); } to { transform: scale(1); } }
+@keyframes cf-draw { to { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: reduce) { .cf-done, .cf-check circle, .cf-check path { animation: none; stroke-dashoffset: 0; } }

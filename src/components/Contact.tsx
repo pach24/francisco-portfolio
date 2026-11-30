@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { useReveal } from '../hooks/useReveal';
 import { useGridEffect } from '../hooks/useGridEffect';
+import ContactForm from './ContactForm';
 
 const EMAIL = 'franciscopachecojob@gmail.com';
 
@@ -72,6 +73,8 @@ export default function Contact() {
                   </button>
                 </div>
               </div>
+
+              <div data-reveal><ContactForm /></div>
             </div>
 
             <div className="ct-right" data-reveal>
