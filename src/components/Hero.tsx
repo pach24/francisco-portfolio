@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ScreenViewer, useScreenViewer, type ScreenCaption } from './ScreenViewer';
+import { ScreenViewer, useScreenViewer, type ScreenCaption, type Turn } from './ScreenViewer';
 import { useApp } from '../context/AppContext';
 import { useHeroReveal } from '../hooks/useReveal';
 import { I18N } from '../i18n';
@@ -12,6 +12,11 @@ const MOCKS: { img: string }[] = [
   { img: '/img/hero/hero-5.webp' },
   { img: '/img/hero/hero-6.webp' },
 ];
+
+/** The art card turns sideways when opened, into the full render its screen was cropped from. */
+const TURNS: Record<number, Turn> = {
+  5: { src: '/img/art/submarine-corridor/cover.webp', size: [1280, 728], crop: [112, 328] },
+};
 
 function ScreenGrid({ onCardClick, cardRefs, activeIdx }: {
   onCardClick: (idx: number) => void;
@@ -80,7 +85,7 @@ export default function Hero() {
   const { t, lang } = useApp();
   useHeroReveal();
 
-  const viewer = useScreenViewer();
+  const viewer = useScreenViewer(i => TURNS[i]);
 
   const dict = I18N[lang] || I18N.en;
   const caption: ScreenCaption | null = (() => {

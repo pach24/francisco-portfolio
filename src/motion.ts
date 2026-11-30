@@ -39,5 +39,42 @@ export const CLOSE_SPRING = makeSpring(250, 1, { duration: 520, easing: IOS_EASE
 /** Gentler spring for swapping images inside a viewer. */
 export const SWAP_SPRING = makeSpring(260, 0.9, { duration: 520, easing: IOS_EASE });
 
+/* ------------------------------------------------------------------ *
+ * Live spring, stepped every frame. Use it when a motion has to be
+ * retargeted mid-flight (it keeps its velocity) or drives values a
+ * keyframe can't express. Same stiffness / damping-ratio language.
+ * ------------------------------------------------------------------ */
+export type SpringState = { x: number; v: number };
+export type LiveSpring = { stiffness: number; dampingRatio: number };
+
+/** The phone turning sideways: heavier than the fly-in, with a hint of settle. */
+export const TURN_SPRING: LiveSpring = { stiffness: 72, dampingRatio: 0.83 };
+
+/** Spring `state` towards `target`, calling `onFrame` each frame. Returns a stop function. */
+export function springTo(state: SpringState, target: number, { stiffness, dampingRatio }: LiveSpring,
+  onFrame: (x: number) => void, onRest?: () => void): () => void {
+  const damping = 2 * dampingRatio * Math.sqrt(stiffness);
+  let last = performance.now();
+  let raf = requestAnimationFrame(function step(now) {
+    let dt = Math.min(0.064, (now - last) / 1000); // a stalled tab shouldn't fling the spring
+    last = now;
+    while (dt > 0) {
+      const h = Math.min(dt, 1 / 240);
+      state.v += (stiffness * (target - state.x) - damping * state.v) * h;
+      state.x += state.v * h;
+      dt -= h;
+    }
+    if (Math.abs(target - state.x) < 0.0004 && Math.abs(state.v) < 0.004) {
+      state.x = target; state.v = 0;
+      onFrame(target);
+      onRest?.();
+      return;
+    }
+    onFrame(state.x);
+    raf = requestAnimationFrame(step);
+  });
+  return () => cancelAnimationFrame(raf);
+}
+
 export const prefersReducedMotion = () =>
   typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
